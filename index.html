@@ -248,7 +248,47 @@ function render(){
  }
  x.save();clipPhotoWindow();
  if(bgImg){coverBlurred(x,bgImg,0,sceneTop,W,sceneH,24);x.fillStyle='rgba(20,12,28,.12)';x.fillRect(0,sceneTop,W,sceneH);}
- else {const g=x.createLinearGradient(0,sceneTop,0,sceneBottom);g.addColorStop(0,'#63784d');g.addColorStop(.58,'#a9b58a');g.addColorStop(1,'#d4bd96');x.fillStyle=g;x.fillRect(0,sceneTop,W,sceneH);}
+ else if(document.getElementById('season')?.value==='christmas'){
+  // Escena navideña de temporada: solo reemplaza el fondo fotográfico en este modo.
+  const g=x.createLinearGradient(0,sceneTop,0,sceneBottom);
+  g.addColorStop(0,'#b90918');g.addColorStop(.55,'#ed1724');g.addColorStop(1,'#8f0712');
+  x.fillStyle=g;x.fillRect(0,sceneTop,W,sceneH);
+  // Marco dorado fino alrededor de la escena.
+  x.strokeStyle='#e9c66c';x.lineWidth=9;x.strokeRect(W*.025,sceneTop+18,W*.95,sceneH-36);
+  x.strokeStyle='rgba(255,231,164,.65)';x.lineWidth=3;x.strokeRect(W*.04,sceneTop+32,W*.92,sceneH-64);
+  // Esferas colgantes en la parte superior.
+  [[.09,.10,'#16843b'],[.22,.19,'#c91b25'],[.43,.08,'#d8aa36'],[.68,.16,'#16843b'],[.88,.09,'#c91b25']].forEach(([px,py,color],i)=>{
+   const bx=W*px,by=sceneTop+sceneH*py,rad= i%2?24:29;
+   x.strokeStyle='#e8d39a';x.lineWidth=3;x.beginPath();x.moveTo(bx,sceneTop+8);x.lineTo(bx,by-rad);x.stroke();
+   const orb=x.createRadialGradient(bx-rad*.35,by-rad*.4,3,bx,by,rad);
+   orb.addColorStop(0,'#fff1b0');orb.addColorStop(.25,color);orb.addColorStop(1,'#4c0610');
+   x.fillStyle=orb;x.beginPath();x.arc(bx,by,rad,0,Math.PI*2);x.fill();
+  });
+  // Árbol estilizado a la derecha, detrás del producto.
+  const tx=W*.79,ty=sceneTop+sceneH*.30;
+  x.fillStyle='#55301b';x.fillRect(tx-13,ty+sceneH*.34,26,sceneH*.19);
+  [[0,0,105],[.10,.14,86],[.20,.28,68],[.30,.40,50]].forEach(([dy,drop,half])=>{
+   const yy=ty+sceneH*drop;
+   x.fillStyle=['#17632e','#0d5127','#1b7135','#0c4b24'][Math.round(drop*10)%4];
+   x.beginPath();x.moveTo(tx,yy);x.lineTo(tx-half,yy+sceneH*.19);x.quadraticCurveTo(tx,yy+sceneH*.14,tx+half,yy+sceneH*.19);x.closePath();x.fill();
+  });
+  // Estrella del árbol.
+  x.fillStyle='#f8d978';x.font='bold 62px Arial';x.textAlign='center';x.fillText('★',tx,ty-12);
+  // Regalos pequeños en los extremos inferiores.
+  [[.10,.76,'#b71c2b'],[.23,.80,'#d4a62f'],[.83,.78,'#a91520']].forEach(([px,py,color],i)=>{
+   const bx=W*px,by=sceneTop+sceneH*py,bw=W*.12,bh=sceneH*.14;
+   x.fillStyle='rgba(0,0,0,.18)';x.fillRect(bx-bw/2+7,by+8,bw,bh);
+   x.fillStyle=color;x.fillRect(bx-bw/2,by,bw,bh);
+   x.fillStyle='#f5d77c';x.fillRect(bx-bw*.07,by,bw*.14,bh);
+   x.strokeStyle='#f5d77c';x.lineWidth=5;x.strokeRect(bx-bw/2,by,bw,bh);
+   x.beginPath();x.ellipse(bx-9,by-5,12,7,-.5,0,Math.PI*2);x.ellipse(bx+9,by-5,12,7,.5,0,Math.PI*2);x.stroke();
+  });
+  // Pedestal central discreto para dar sensación de vitrina; el producto queda encima.
+  const py=sceneBottom-sceneH*.055;
+  x.fillStyle='#17602e';x.beginPath();x.ellipse(W*.5,py,W*.34,sceneH*.055,0,0,Math.PI*2);x.fill();
+  x.strokeStyle='#d8b45b';x.lineWidth=8;x.stroke();
+  x.fillStyle='rgba(10,45,22,.7)';x.beginPath();x.ellipse(W*.5,py+sceneH*.025,W*.30,sceneH*.035,0,0,Math.PI*2);x.fill();
+ } else {const g=x.createLinearGradient(0,sceneTop,0,sceneBottom);g.addColorStop(0,'#63784d');g.addColorStop(.58,'#a9b58a');g.addColorStop(1,'#d4bd96');x.fillStyle=g;x.fillRect(0,sceneTop,W,sceneH);}
  if(productImg){
   const size=Number(document.getElementById('scale').value)/100;
   const boxW=W*.88*size,boxH=sceneH*.90*size;
