@@ -193,12 +193,16 @@ function render(){
  // Rebuilt clean header: white field with the official logo artwork, without the old framed template base.
  const headerBottom=Y(.185);
  if(brandImg){
-  x.save();x.beginPath();x.rect(W*.025,Y(.008),W*.95,Y(.174));x.clip();
-  // Crop the outer frame from the legacy header image while preserving the logo artwork.
-  const sx=brandImg.width*.025,sy=brandImg.height*.025,sw=brandImg.width*.95,sh=brandImg.height*.95;
-  const maxW=W*.985,maxH=Y(.178);
+  x.save();
+  // Clean white header: erase any line baked into the old header image.
+  x.fillStyle='#fff';x.fillRect(0,0,W,Y(.185));
+  x.beginPath();x.rect(W*.015,Y(.006),W*.97,Y(.176));x.clip();
+  // Crop extra top/bottom margin from the logo asset and fit it proportionally.
+  const sx=brandImg.width*.02,sy=brandImg.height*.075,sw=brandImg.width*.96,sh=brandImg.height*.84;
+  const maxW=W*.975,maxH=Y(.168);
   const scale=Math.min(maxW/sw,maxH/sh),dw=sw*scale,dh=sh*scale;
-  x.drawImage(brandImg,sx,sy,sw,sh,(W-dw)/2,Y(.004)+(maxH-dh)/2,dw,dh);
+  x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+  x.drawImage(brandImg,sx,sy,sw,sh,(W-dw)/2,Y(.012)+(maxH-dh)/2,dw,dh);
   x.restore();
  }
  // Purple ribbon with rising diagonal, matching the reference.
