@@ -216,8 +216,13 @@ function render(){
   x.fillText(subtitle,0,30,maxTextW);
  }else x.fillText(title,0,0,maxTextW);
  x.restore();
- // Photo window starts below the complete title ribbon so it never covers the lettering.
- const sceneTop=Y(.295),sceneBottom=Y(.805),sceneH=sceneBottom-sceneTop;
+ // Photo window is a slanted polygon: it starts exactly under the purple ribbon
+ // and ends exactly behind the red price strip, with no white gaps at either edge.
+ const sceneTop=Y(.235),sceneBottom=Y(.775),sceneH=sceneBottom-sceneTop;
+ function clipPhotoWindow(){
+  x.beginPath();x.moveTo(0,Y(.292));x.lineTo(W,Y(.235));x.lineTo(W,Y(.718));x.lineTo(0,Y(.775));x.closePath();x.clip();
+ }
+ x.save();clipPhotoWindow();
  if(bgImg){coverBlurred(x,bgImg,0,sceneTop,W,sceneH,24);x.fillStyle='rgba(20,12,28,.12)';x.fillRect(0,sceneTop,W,sceneH);}
  else {const g=x.createLinearGradient(0,sceneTop,0,sceneBottom);g.addColorStop(0,'#63784d');g.addColorStop(.58,'#a9b58a');g.addColorStop(1,'#d4bd96');x.fillStyle=g;x.fillRect(0,sceneTop,W,sceneH);}
  if(productImg){
@@ -225,10 +230,10 @@ function render(){
   const boxW=W*.88*size,boxH=sceneH*.90*size;
   const cx=W*Number(document.getElementById('posX').value)/100;
   const cy=sceneTop+sceneH*Number(document.getElementById('posY').value)/100;
-  x.save();x.beginPath();x.rect(W*.025,sceneTop,W*.95,sceneH);x.clip();
   x.shadowColor='rgba(0,0,0,.24)';x.shadowBlur=20;x.shadowOffsetY=8;
-  contain(x,productImg,cx-boxW/2,cy-boxH/2,boxW,boxH);x.restore();
+  contain(x,productImg,cx-boxW/2,cy-boxH/2,boxW,boxH);
  }
+ x.restore();
  // Red price band and yellow accents.
  const priceTopL=Y(.775),priceTopR=Y(.718),priceH=Y(.155);
  x.fillStyle='#ed1023';x.beginPath();x.moveTo(0,priceTopL);x.lineTo(W,priceTopR);x.lineTo(W,priceTopR+priceH);x.lineTo(0,priceTopL+priceH);x.closePath();x.fill();
