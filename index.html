@@ -60,6 +60,13 @@ canvas{width:min(100%,540px);height:auto;border:1px solid #ddd;border-radius:5px
  <label>Foto del producto (se quitará el fondo automáticamente)</label><input id="productFile" type="file" accept="image/*,.jpg,.jpeg,.png,.webp">
  <p id="uploadStatus" class="hint" role="status" aria-live="polite">Al subirla, la app eliminará el fondo y dejará solo el producto. La primera vez puede tardar mientras descarga el modelo.</p>
  <label>Foto de fondo de tu local (opcional)</label><input id="bgFile" type="file" accept="image/*"><p class="hint">Sube una foto de tu negocio. Se aplicará difuminado automáticamente para que el producto destaque.</p>
+ <h2 style="margin-top:20px">Temporada del diseño</h2>
+ <label for="season">Estilo del afiche</label>
+ <select id="season" style="width:100%;padding:11px;border:1px solid #d8d0df;border-radius:9px;background:#fff;font:inherit">
+  <option value="normal">Diseño habitual</option>
+  <option value="christmas">Navidad y fiestas 🎄</option>
+ </select>
+ <p class="hint">La decoración navideña se agrega alrededor del diseño sin cubrir el producto, el logo ni los precios.</p>
  <h2 style="margin-top:20px">3. Ajustes de la foto</h2>
  <div class="row">
   <div><label>Posición horizontal</label><input id="posX" type="range" min="10" max="90" value="50" style="width:100%"></div>
@@ -172,7 +179,7 @@ async function handleImageInput(inputId,kind){
 }
 document.getElementById('productFile').addEventListener('change',()=>handleImageInput('productFile','product'));
 document.getElementById('bgFile').addEventListener('change',()=>handleImageInput('bgFile','background'));
-['title','subtitle','price','badge','socialName','socialPhone','posX','posY','scale'].forEach(id=>{
+['title','subtitle','price','badge','socialName','socialPhone','posX','posY','scale','season'].forEach(id=>{
  document.getElementById(id).addEventListener('input',()=>render());
 });
 function cover(ctx,img,x,y,w,h){let s=Math.max(w/img.width,h/img.height),sw=w/s,sh=h/s,sx=(img.width-sw)/2,sy=(img.height-sh)/2;ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h)}
@@ -305,6 +312,37 @@ function render(){
  if(locationLogo)x.drawImage(locationLogo,locIconX-iconSize/2,rowAddress-iconSize/2,iconSize,iconSize);
  x.fillStyle='#fff';x.font=contactFont;x.textAlign='left';x.textBaseline='middle';
  x.fillText('Walker Martínez #241, Peumo',locTextX,rowAddress,W*.62);
+ // Decoración estacional: se dibuja al final y queda detrás del contenido principal.
+ if(document.getElementById('season')?.value==='christmas'){
+  x.save();
+  // Guirnalda fina en la franja superior blanca, sin invadir el logo.
+  x.strokeStyle='#25633c';x.lineWidth=5;x.beginPath();
+  x.moveTo(W*.02,Y(.018));x.quadraticCurveTo(W*.5,Y(.058),W*.98,Y(.018));x.stroke();
+  for(let i=0;i<13;i++){
+   const px=W*(.035+i*.077),py=Y(.018)+Math.sin(i*.55)*Y(.012)+Y(.012);
+   x.strokeStyle='#25633c';x.lineWidth=3;x.beginPath();x.moveTo(px,py-Y(.012));x.lineTo(px,py+Y(.006));x.stroke();
+   x.fillStyle=['#e52331','#f4ca45','#f7f4e9'][i%3];x.shadowColor=x.fillStyle;x.shadowBlur=13;
+   x.beginPath();x.arc(px,py+Y(.014),10,0,Math.PI*2);x.fill();x.shadowBlur=0;
+  }
+  // Pequeños copos en laterales de la zona fotográfica, lejos del producto central.
+  function snow(cx,cy,r){
+   x.save();x.translate(cx,cy);x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=5;x.lineCap='round';
+   for(let a=0;a<6;a++){x.rotate(Math.PI/3);x.beginPath();x.moveTo(0,-r);x.lineTo(0,r);x.moveTo(0,-r*.62);x.lineTo(-r*.22,-r*.82);x.moveTo(0,-r*.62);x.lineTo(r*.22,-r*.82);x.stroke();}
+   x.restore();
+  }
+  snow(W*.055,Y(.39),23);snow(W*.945,Y(.48),17);
+  // Colgantes navideños discretos en las esquinas inferiores de la foto.
+  [[W*.055,Y(.69)],[W*.945,Y(.65)]].forEach(([cx,cy],i)=>{
+   x.strokeStyle='#e8c45c';x.lineWidth=4;x.beginPath();x.moveTo(cx,cy-36);x.lineTo(cx,cy-10);x.stroke();
+   x.fillStyle=i?'#d52835':'#f0c84a';x.beginPath();x.arc(cx,cy+8,17,0,Math.PI*2);x.fill();
+   x.strokeStyle='#fff0b5';x.lineWidth=3;x.stroke();
+  });
+  // Borde dorado sutil sobre el inicio del pie morado y detalle festivo final.
+  x.strokeStyle='#e7c45b';x.lineWidth=6;x.beginPath();x.moveTo(0,Y(.886));x.lineTo(W,Y(.829));x.stroke();
+  x.fillStyle='#fff0c5';x.textAlign='left';x.font='bold 32px Arial';x.fillText('✦',W*.035,Y(.96));
+  x.textAlign='right';x.fillText('❄',W*.965,Y(.96));
+  x.restore();
+ }
  // Sin línea superior ni marco exterior: la plantilla original no los lleva.
 }
 function downloadPoster(){
@@ -319,7 +357,7 @@ function downloadPoster(){
   },'image/png');
  }catch(err){alert('No se pudo descargar el afiche: '+err.message);}
 }
-function resetForm(){document.getElementById('title').value='';document.getElementById('subtitle').value='';document.getElementById('price').value='';document.getElementById('badge').value='';document.getElementById('socialName').value='';document.getElementById('socialPhone').value='';document.getElementById('posX').value='50';document.getElementById('posY').value='50';document.getElementById('scale').value='100';productImg=null;bgImg=null;document.getElementById('productFile').value='';document.getElementById('bgFile').value='';document.getElementById('uploadStatus').textContent='Todavía no has cargado una foto.';render()}
+function resetForm(){document.getElementById('title').value='';document.getElementById('subtitle').value='';document.getElementById('price').value='';document.getElementById('badge').value='';document.getElementById('socialName').value='';document.getElementById('socialPhone').value='';document.getElementById('posX').value='50';document.getElementById('posY').value='50';document.getElementById('scale').value='100';document.getElementById('season').value='normal';productImg=null;bgImg=null;document.getElementById('productFile').value='';document.getElementById('bgFile').value='';document.getElementById('uploadStatus').textContent='Todavía no has cargado una foto.';render()}
 init();
 </script>
 </body></html>
