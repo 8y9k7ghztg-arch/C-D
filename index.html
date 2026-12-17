@@ -142,7 +142,10 @@ let originalProductFile=null;
 let bg0ModulePromise=null;
 async function removeProductBackground(file,status){
  status.textContent='Cargando BiRefNet local (primera vez puede tardar)…';
- if(!bg0ModulePromise)bg0ModulePromise=import('https://cdn.jsdelivr.net/npm/@bg0/browser@0.1.2/+esm');
+ if(!bg0ModulePromise){
+  bg0ModulePromise=import('https://esm.sh/@bg0/browser@0.1.2?target=es2022')
+   .catch(()=>import('https://cdn.jsdelivr.net/npm/@bg0/browser@0.1.2/+esm'));
+ }
  const mod=await bg0ModulePromise;
  if(typeof mod.removeBackground!=='function')throw new Error('No se pudo iniciar el motor BiRefNet.');
  const result=await mod.removeBackground(file,{
