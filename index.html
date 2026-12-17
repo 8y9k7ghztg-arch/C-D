@@ -149,7 +149,7 @@ async function removeProductBackground(file,status){
  if(typeof remove!=='function')throw new Error('No se pudo cargar el módulo de recorte.');
  const config={
   publicPath:'https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/',
-  model:'isnet_quint8',device:'cpu',
+  model:'isnet',device:'cpu',
   output:{format:'image/png',type:'foreground'},
   progress:(key,current,total)=>{status.textContent=total>0?'Quitando fondo… '+Math.round(current/total*100)+'%':'Procesando el producto…';}
  };
@@ -171,15 +171,37 @@ async function handleImageInput(inputId,kind){
   render();
  }catch(err){status.textContent='No se pudo abrir la imagen: '+(err?.message||err);input.value='';}
 }
+async function refineCutout(blob,status){
+ status.textContent='Mejorando bordes y encuadre del producto…';
+ const source=await readFile(blob);
+ const canvas=document.createElement('canvas');canvas.width=source.naturalWidth||source.width;canvas.height=source.naturalHeight||source.height;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(source,0,0);
+ const frame=ctx.getImageData(0,0,canvas.width,canvas.height),d=frame.data;
+ let minX=canvas.width,minY=canvas.height,maxX=-1,maxY=-1;
+ for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){
+  const i=(y*canvas.width+x)*4,a=d[i+3]/255;
+  const adjusted=a<0.055?0:Math.pow(Math.max(0,(a-0.055)/0.945),0.68);
+  d[i+3]=Math.round(adjusted*255);
+  if(d[i+3]>18){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
+ }
+ if(maxX<minX||maxY<minY)throw new Error('No se pudo detectar el contorno del producto.');
+ ctx.putImageData(frame,0,0);
+ const pad=Math.round(Math.max(maxX-minX+1,maxY-minY+1)*0.025);
+ minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(canvas.width-1,maxX+pad);maxY=Math.min(canvas.height-1,maxY+pad);
+ const out=document.createElement('canvas');out.width=maxX-minX+1;out.height=maxY-minY+1;
+ out.getContext('2d').drawImage(canvas,minX,minY,out.width,out.height,0,0,out.width,out.height);
+ return await new Promise((resolve,reject)=>out.toBlob(b=>b?resolve(b):reject(new Error('No se pudo generar el PNG recortado.')),'image/png'));
+}
 async function processProductCutout(){
  const status=document.getElementById('uploadStatus');
  if(!originalProductFile){status.textContent='Primero selecciona una foto del producto.';return;}
  status.textContent='Preparando recorte…';
  try{
   const blob=await removeProductBackground(originalProductFile,status);
-  const img=await readFile(blob);
+  const cutout=await refineCutout(blob,status);
+  const img=await readFile(cutout);
   productImg=img;
-  status.textContent='Fondo eliminado. Revisa los bordes y la transparencia. Puedes volver a la foto original en cualquier momento.';
+  status.textContent='Recorte mejorado. Si el envase es plástico transparente, la IA puede confundirlo con el fondo: en ese caso usa “Usar foto original”.';
   render();
  }catch(err){productImg=originalProductImg;status.textContent='No se pudo quitar el fondo: '+(err?.message||err)+'. Se mantiene la foto original.';render();}
 }
