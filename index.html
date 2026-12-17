@@ -66,8 +66,14 @@ canvas{width:min(100%,540px);height:auto;border:1px solid #ddd;border-radius:5px
  <h2 style="margin-top:20px">2. Imágenes</h2>
  <p class="hint">Logo oficial de Distribuidora C&D incorporado y protegido: no se reemplaza ni se deforma.</p>
  <label>Foto del producto</label><input id="productFile" type="file" accept="image/*,.jpg,.jpeg,.png,.webp">
- <div class="row" style="margin-top:10px"><div><button type="button" class="primary" style="width:100%" onclick="processProductCutout()">Quitar fondo automáticamente</button></div><div><button type="button" class="light" style="width:100%" onclick="useOriginalProduct()">Usar foto original</button></div></div>
- <p id="uploadStatus" class="hint" role="status" aria-live="polite">La foto se carga primero sin modificar. Puedes conservarla o quitar el fondo manualmente; el original nunca se pierde.</p>
+ <div class="row" style="margin-top:10px"><div><button type="button" class="primary" style="width:100%" onclick="enableManualErase()">Editar fondo manualmente</button></div><div><button type="button" class="light" style="width:100%" onclick="useOriginalProduct()">Restaurar original</button></div></div>
+ <p id="uploadStatus" class="hint" role="status" aria-live="polite">Para envases transparentes, usa el borrado manual: toca el fondo en la imagen para quitar solo esa zona. El original siempre queda guardado.</p>
+ <div id="manualEditor" style="display:none;margin-top:12px">
+  <label>Tolerancia del color</label><input id="eraseTolerance" type="range" min="8" max="100" value="32" style="width:100%">
+  <p class="hint">Parte con tolerancia baja. Toca una zona del fondo; puedes tocar varias zonas. Si empieza a borrar el envase, baja la tolerancia y restaura el original.</p>
+  <canvas id="eraseCanvas" style="display:block;width:100%;max-height:420px;object-fit:contain;background:repeating-conic-gradient(#eee 0% 25%,#fff 0% 50%) 50%/18px 18px;border:1px solid #ddd;border-radius:8px;touch-action:manipulation"></canvas>
+  <div class="row" style="margin-top:8px"><button type="button" class="light" onclick="undoErase()">Deshacer toque</button><button type="button" class="primary" onclick="finishManualErase()">Usar este recorte</button></div>
+ </div>
  <label>Foto de fondo de tu local (opcional)</label><input id="bgFile" type="file" accept="image/*"><p class="hint">Sube una foto de tu negocio. Se aplicará difuminado automáticamente para que el producto destaque.</p>
  <h2 style="margin-top:20px">Temporada del diseño</h2>
  <label for="season">Estilo del afiche</label>
@@ -192,6 +198,49 @@ async function refineCutout(blob,status){
  out.getContext('2d').drawImage(canvas,minX,minY,out.width,out.height,0,0,out.width,out.height);
  return await new Promise((resolve,reject)=>out.toBlob(b=>b?resolve(b):reject(new Error('No se pudo generar el PNG recortado.')),'image/png'));
 }
+let eraseCanvas=null,eraseCtx=null,eraseUndo=[];
+function enableManualErase(){
+ if(!originalProductImg){document.getElementById('uploadStatus').textContent='Primero carga una foto del producto.';return;}
+ const wrap=document.getElementById('manualEditor');
+ wrap.style.display='block';
+ eraseCanvas=document.getElementById('eraseCanvas');eraseCtx=eraseCanvas.getContext('2d',{willReadFrequently:true});
+ const im=originalProductImg,limit=1100,ratio=Math.min(1,limit/Math.max(im.width,im.height));
+ eraseCanvas.width=Math.round(im.width*ratio);eraseCanvas.height=Math.round(im.height*ratio);
+ eraseCtx.clearRect(0,0,eraseCanvas.width,eraseCanvas.height);eraseCtx.drawImage(im,0,0,eraseCanvas.width,eraseCanvas.height);
+ eraseUndo=[];productImg=eraseCanvas;render();
+ document.getElementById('uploadStatus').textContent='Editor manual listo. Toca una zona del fondo para hacerla transparente.';
+}
+function eraseConnected(seedX,seedY){
+ if(!eraseCanvas||!eraseCtx)return;
+ const w=eraseCanvas.width,h=eraseCanvas.height;
+ const snap=eraseCtx.getImageData(0,0,w,h);eraseUndo.push(snap);
+ const d=snap.data,idx=(seedY*w+seedX)*4;
+ if(d[idx+3]===0)return;
+ const sr=d[idx],sg=d[idx+1],sb=d[idx+2],tol=Number(document.getElementById('eraseTolerance').value),tol2=tol*tol*3;
+ const seen=new Uint8Array(w*h),stack=[seedY*w+seedX];
+ while(stack.length){
+  const p=stack.pop();if(p<0||p>=w*h||seen[p])continue;seen[p]=1;
+  const k=p*4;if(d[k+3]===0)continue;
+  const dr=d[k]-sr,dg=d[k+1]-sg,db=d[k+2]-sb;
+  if(dr*dr+dg*dg+db*db>tol2)continue;
+  d[k+3]=0;
+  const x=p%w,y=(p/w)|0;
+  if(x>0)stack.push(p-1);if(x<w-1)stack.push(p+1);if(y>0)stack.push(p-w);if(y<h-1)stack.push(p+w);
+ }
+ eraseCtx.putImageData(snap,0,0);productImg=eraseCanvas;render();
+ document.getElementById('uploadStatus').textContent='Zona borrada. Puedes tocar otras partes del fondo o deshacer el último toque.';
+}
+function undoErase(){
+ if(!eraseUndo.length)return;
+ eraseCtx.putImageData(eraseUndo.pop(),0,0);productImg=eraseCanvas;render();
+ document.getElementById('uploadStatus').textContent='Último toque deshecho.';
+}
+function finishManualErase(){
+ if(!eraseCanvas)return;
+ productImg=eraseCanvas;render();
+ document.getElementById('uploadStatus').textContent='Recorte manual aplicado. El fondo transparente se conservará al descargar el afiche.';
+}
+document.addEventListener('click',function(){});
 async function processProductCutout(){
  const status=document.getElementById('uploadStatus');
  if(!originalProductFile){status.textContent='Primero selecciona una foto del producto.';return;}
@@ -211,6 +260,12 @@ function useOriginalProduct(){
  document.getElementById('uploadStatus').textContent='Foto original restaurada, sin eliminación de fondo ni pérdida de partes del envase.';
  render();
 }
+document.getElementById('eraseCanvas')?.addEventListener('click',e=>{
+ const r=eraseCanvas.getBoundingClientRect();
+ const x=Math.max(0,Math.min(eraseCanvas.width-1,Math.floor((e.clientX-r.left)*eraseCanvas.width/r.width)));
+ const y=Math.max(0,Math.min(eraseCanvas.height-1,Math.floor((e.clientY-r.top)*eraseCanvas.height/r.height)));
+ eraseConnected(x,y);
+});
 document.getElementById('productFile').addEventListener('change',()=>handleImageInput('productFile','product'));
 document.getElementById('bgFile').addEventListener('change',()=>handleImageInput('bgFile','background'));
 document.getElementById('bgFile').addEventListener('change',()=>handleImageInput('bgFile','background'));
