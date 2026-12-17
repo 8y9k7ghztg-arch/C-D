@@ -182,7 +182,7 @@ async function processProductCutout(){
   render();
  }catch(err){status.textContent='No se pudo quitar el fondo: '+(err?.message||err);render();}
 }
-document.getElementById('bgFile').addEventListener('change',()=>handleImageInput('bgFile','background'));
+document.getElementById('productFile').addEventListener('change',()=>handleImageInput('productFile','product'));
 document.getElementById('bgFile').addEventListener('change',()=>handleImageInput('bgFile','background'));
 ['title','subtitle','price','badge','socialName','socialPhone','posX','posY','scale','badgeScale','badgeX','badgeY','season'].forEach(id=>{
  document.getElementById(id).addEventListener('input',()=>render());
