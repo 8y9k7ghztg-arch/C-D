@@ -310,7 +310,7 @@ function render(){
  x.beginPath();x.moveTo(-7,-8);x.quadraticCurveTo(-11,-3,-6,3);
  x.quadraticCurveTo(0,11,7,7);x.stroke();
  x.restore();
- if(socialPhone){x.font='italic bold 43px Arial';x.textAlign='left';x.textBaseline='middle';x.fillText(socialPhone,textX,row2,W*.62);}
+ if(socialPhone){x.fillStyle='#fff';x.font='italic bold 43px Arial';x.textAlign='left';x.textBaseline='middle';x.fillText(socialPhone,textX,row2,W*.62);}
  x.restore();
  // Sin línea superior ni marco exterior: la plantilla original no los lleva.
 }
