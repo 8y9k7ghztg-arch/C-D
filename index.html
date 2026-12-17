@@ -281,18 +281,27 @@ function render(){
  x.strokeStyle='#fff';x.lineWidth=11;
  x.beginPath();x.moveTo(W*.68,Y(.875));x.lineTo(W,Y(.855));x.stroke();
  x.beginPath();x.moveTo(W*.68,Y(.895));x.lineTo(W,Y(.875));x.stroke();
- const row1=Y(.923),row2=Y(.968);
+ const rowAddress=Y(.91),row1=Y(.945),row2=Y(.98);
+ // Location pin and address, aligned with the social contact rows.
+ x.fillStyle='#e53935';x.beginPath();
+ x.arc(W*.285,rowAddress-7,22,Math.PI,0);
+ x.quadraticCurveTo(W*.285+22,rowAddress+18,W*.285,rowAddress+31);
+ x.quadraticCurveTo(W*.285-22,rowAddress+18,W*.285-22,rowAddress-7);
+ x.closePath();x.fill();
+ x.fillStyle='#fff';x.beginPath();x.arc(W*.285,rowAddress-7,8,0,Math.PI*2);x.fill();
+ x.fillStyle='#fff';x.font='bold 37px Arial';x.textAlign='left';x.textBaseline='middle';
+ x.fillText('Walker Martínez #241, Peumo',W*.335,rowAddress,W*.62);
  x.fillStyle='#4267B2';x.beginPath();x.arc(W*.285,row1,25,0,Math.PI*2);x.fill();
  x.fillStyle='#fff';x.font='bold 43px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('f',W*.285,row1+2);
- if(socialName){x.font='italic bold 46px Arial';x.textAlign='left';x.fillText(socialName,W*.335,row1,W*.59);}
+ if(socialName){x.font='italic bold 43px Arial';x.textAlign='left';x.fillText(socialName,W*.335,row1,W*.62);}
  x.fillStyle='#25D366';x.beginPath();x.arc(W*.285,row2,25,0,Math.PI*2);x.fill();
  x.save();x.translate(W*.285,row2);x.strokeStyle='#fff';x.lineWidth=4.2;x.lineCap='round';x.lineJoin='round';
- // Official WhatsApp-style speech bubble with handset, clean and centered.
+ // WhatsApp speech bubble and handset mark.
  x.beginPath();x.moveTo(-12,-11);x.quadraticCurveTo(-17,-5,-13,5);x.quadraticCurveTo(-8,15,3,14);x.lineTo(12,10);x.quadraticCurveTo(17,6,15,-4);x.quadraticCurveTo(11,-15,1,-16);x.quadraticCurveTo(-7,-17,-12,-11);x.stroke();
  x.beginPath();x.moveTo(-12,8);x.lineTo(-17,16);x.lineTo(-6,13);x.stroke();
  x.beginPath();x.moveTo(-7,-8);x.quadraticCurveTo(-11,-3,-5,4);x.quadraticCurveTo(1,11,7,6);x.stroke();
  x.restore();
- if(socialPhone){x.font='italic bold 45px Arial';x.textAlign='left';x.textBaseline='middle';x.fillText(socialPhone,W*.335,row2,W*.59);}
+ if(socialPhone){x.font='italic bold 43px Arial';x.textAlign='left';x.textBaseline='middle';x.fillText(socialPhone,W*.335,row2,W*.62);}
  // Sin línea superior ni marco exterior: la plantilla original no los lleva.
 }
 function downloadPoster(){
