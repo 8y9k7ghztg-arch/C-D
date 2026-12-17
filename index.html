@@ -207,7 +207,7 @@ async function preservePackageDetails(cutoutBlob,sourceFile){
   while(head<tail){const p=queue[head++],x=p%w,y=(p-x)/w;if(x>x0)push(p-1);if(x<x1)push(p+1);if(y>y0)push(p-w);if(y<y1)push(p+w);}
   const alphaCanvas=document.createElement('canvas');alphaCanvas.width=w;alphaCanvas.height=h;
   const ac=alphaCanvas.getContext('2d');const out=ac.createImageData(w,h);
-  for(let p=0;p<fg.length;p++){const a=(fg[p]||!outside[p])?255:0;const i=p*4;out.data[i]=out.data[i+1]=out.data[i+2]=255;out.data[i+3]=a;}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=y*w+x,inside=x>=x0&&x<=x1&&y>=y0&&y<=y1;const a=inside&&(fg[p]||!outside[p])?255:0;const i=p*4;out.data[i]=out.data[i+1]=out.data[i+2]=255;out.data[i+3]=a;}
   ac.putImageData(out,0,0);
   // Feather the binary edge slightly, then apply it to the full-resolution original RGB pixels.
   const fullMask=document.createElement('canvas');fullMask.width=sw;fullMask.height=sh;
