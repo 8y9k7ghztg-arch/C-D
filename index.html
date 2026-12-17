@@ -139,24 +139,21 @@ function unlock(){alert('La versión de prueba no requiere clave.');}
 function lock(){alert('La versión de prueba no requiere clave.');}
 let removeBackgroundModule=null;
 let originalProductFile=null;
-let bg0ModulePromise=null;
 async function removeProductBackground(file,status){
- status.textContent='Cargando BiRefNet local (primera vez puede tardar)…';
- if(!bg0ModulePromise){
-  bg0ModulePromise=import('https://esm.sh/@bg0/browser@0.1.2?target=es2022')
-   .catch(()=>import('https://cdn.jsdelivr.net/npm/@bg0/browser@0.1.2/+esm'));
- }
- const mod=await bg0ModulePromise;
- if(typeof mod.removeBackground!=='function')throw new Error('No se pudo iniciar el motor BiRefNet.');
- const result=await mod.removeBackground(file,{
-  quality:'quality',
-  onProgress:({progress,message,stage})=>{
-   const pct=Number.isFinite(progress)?' '+Math.round(progress*100)+'%':'';
-   status.textContent=(message||stage||'Analizando el producto y separando el fondo…')+pct;
-  }
- });
- if(!result?.blob||!result.blob.size)throw new Error('BiRefNet no devolvió una imagen válida.');
- return result.blob;
+ status.textContent='Cargando herramienta de recorte…';
+ if(!removeBackgroundModule) removeBackgroundModule=import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm');
+ const mod=await removeBackgroundModule;
+ const remove=mod.default||mod.removeBackground;
+ if(typeof remove!=='function')throw new Error('No se pudo cargar el módulo de recorte.');
+ const config={
+  publicPath:'https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/',
+  model:'isnet',device:'cpu',
+  output:{format:'image/png',type:'foreground'},
+  progress:(key,current,total)=>{status.textContent=total>0?'Quitando fondo… '+Math.round(current/total*100)+'%':'Procesando el producto…';}
+ };
+ const blob=await remove(file,config);
+ if(!(blob instanceof Blob)||!blob.size)throw new Error('El recorte no devolvió una imagen.');
+ return blob;
 }
 async function handleImageInput(inputId,kind){
  const input=document.getElementById(inputId),status=document.getElementById('uploadStatus');
