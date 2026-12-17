@@ -166,10 +166,19 @@ document.getElementById('bgFile').addEventListener('change',()=>handleImageInput
 function cover(ctx,img,x,y,w,h){let s=Math.max(w/img.width,h/img.height),sw=w/s,sh=h/s,sx=(img.width-sw)/2,sy=(img.height-sh)/2;ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h)}
 function contain(ctx,img,x,y,w,h){let s=Math.min(w/img.width,h/img.height),dw=img.width*s,dh=img.height*s;ctx.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
 function coverBlurred(ctx,img,x,y,w,h,blur){
- const pad=Math.ceil(blur*2),tmp=document.createElement('canvas');
- tmp.width=Math.ceil(w+pad*2);tmp.height=Math.ceil(h+pad*2);
- const t=tmp.getContext('2d');cover(t,img,0,0,tmp.width,tmp.height);
- ctx.save();ctx.filter='blur('+blur+'px)';ctx.drawImage(tmp,x-pad,y-pad);ctx.restore();
+ // Blur compatible with iPhone Safari: strong downsample/upscale, independent of CSS canvas filters.
+ const low=document.createElement('canvas');
+ const factor=24;
+ low.width=Math.max(2,Math.round(w/factor));
+ low.height=Math.max(2,Math.round(h/factor));
+ const l=low.getContext('2d');l.imageSmoothingEnabled=true;l.imageSmoothingQuality='high';
+ cover(l,img,0,0,low.width,low.height);
+ const mid=document.createElement('canvas');
+ mid.width=Math.max(2,Math.round(w/3));mid.height=Math.max(2,Math.round(h/3));
+ const m=mid.getContext('2d');m.imageSmoothingEnabled=true;m.imageSmoothingQuality='high';
+ m.drawImage(low,0,0,mid.width,mid.height);
+ ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ ctx.drawImage(mid,x,y,w,h);ctx.restore();
 }
 function render(){
  const c=document.getElementById('poster'),x=c.getContext('2d'),W=c.width,H=c.height;
@@ -193,20 +202,23 @@ function render(){
  x.strokeStyle='#fff';x.lineCap='square';x.lineWidth=10;
  x.beginPath();x.moveTo(W*.59,Y(.267));x.lineTo(W,Y(.242));x.stroke();
  x.beginPath();x.moveTo(W*.60,Y(.282));x.lineTo(W,Y(.257));x.stroke();
- // Product name and subtitle rotate with the ribbon instead of sitting horizontally.
- x.save();x.translate(W/2,Y(.226));x.rotate(-0.052);
+ // Product title follows the exact ribbon slope and is clipped to its safe polygon.
+ x.save();
+ x.beginPath();x.moveTo(0,Y(.185));x.lineTo(W,Y(.132));x.lineTo(W,Y(.235));x.lineTo(0,Y(.292));x.closePath();x.clip();
+ x.translate(W/2,Y(.211));x.rotate(-0.086);
  x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
- const longest=Math.max(title.length,subtitle.length);
- const fs=longest>25?61:longest>19?69:77;
+ let fs=subtitle?64:72;
+ const maxTextW=W*.86;
  x.font='bold '+fs+'px Arial';
+ while(fs>42&&(x.measureText(title).width>maxTextW||(subtitle&&x.measureText(subtitle).width>maxTextW))){fs-=2;x.font='bold '+fs+'px Arial';}
  if(subtitle){
-  x.fillText(title,0,-Y(.027),W*.9);
-  x.fillText(subtitle,0,Y(.026),W*.9);
- }else x.fillText(title,0,0,W*.9);
+  x.fillText(title,0,-30,maxTextW);
+  x.fillText(subtitle,0,30,maxTextW);
+ }else x.fillText(title,0,0,maxTextW);
  x.restore();
  // Photo window starts below the complete title ribbon so it never covers the lettering.
  const sceneTop=Y(.295),sceneBottom=Y(.805),sceneH=sceneBottom-sceneTop;
- if(bgImg){coverBlurred(x,bgImg,0,sceneTop,W,sceneH,17);x.fillStyle='rgba(20,12,28,.08)';x.fillRect(0,sceneTop,W,sceneH);}
+ if(bgImg){coverBlurred(x,bgImg,0,sceneTop,W,sceneH,24);x.fillStyle='rgba(20,12,28,.12)';x.fillRect(0,sceneTop,W,sceneH);}
  else {const g=x.createLinearGradient(0,sceneTop,0,sceneBottom);g.addColorStop(0,'#63784d');g.addColorStop(.58,'#a9b58a');g.addColorStop(1,'#d4bd96');x.fillStyle=g;x.fillRect(0,sceneTop,W,sceneH);}
  if(productImg){
   const size=Number(document.getElementById('scale').value)/100;
