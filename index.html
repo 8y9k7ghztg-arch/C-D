@@ -239,8 +239,22 @@ function render(){
   const boxW=W*.88*size,boxH=sceneH*.90*size;
   const cx=W*Number(document.getElementById('posX').value)/100;
   const cy=sceneTop+sceneH*Number(document.getElementById('posY').value)/100;
-  x.shadowColor='rgba(0,0,0,.24)';x.shadowBlur=20;x.shadowOffsetY=8;
+  // Soft, restrained lift so the cut-out product separates naturally from the background.
+  x.shadowColor='rgba(24,12,34,.28)';x.shadowBlur=26;x.shadowOffsetY=10;
   contain(x,productImg,cx-boxW/2,cy-boxH/2,boxW,boxH);
+ }
+ // Optional highlight badge: compact, readable and only shown when filled in.
+ const badgeText=document.getElementById('badge').value.trim();
+ if(badgeText){
+  x.save();
+  x.font='bold 30px Arial';
+  const bw=Math.min(x.measureText(badgeText).width+42,W*.42),bh=54,bx=W-bw-28,by=sceneTop+30;
+  x.shadowColor='rgba(0,0,0,.18)';x.shadowBlur=10;x.shadowOffsetY=3;
+  x.fillStyle='#ffe500';x.beginPath();x.roundRect(bx,by,bw,bh,15);x.fill();
+  x.shadowColor='transparent';x.strokeStyle='#fff';x.lineWidth=5;x.stroke();
+  x.fillStyle='#351052';x.textAlign='center';x.textBaseline='middle';
+  x.fillText(badgeText,bx+bw/2,by+bh/2,bw-24);
+  x.restore();
  }
  x.restore();
  // Red price strip: independent, clean parallelogram with a visible lower edge.
@@ -254,7 +268,10 @@ function render(){
  // Price stays centered in the red band, not touching either diagonal.
  x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
  const priceSize=price.length>10?105:price.length>7?126:146;
- x.font='bold '+priceSize+'px Arial';x.fillText(price,W*.5,Y(.802),W*.72);
+ x.font='bold '+priceSize+'px Arial';
+ x.shadowColor='rgba(70,0,12,.22)';x.shadowBlur=5;x.shadowOffsetY=3;
+ x.fillText(price,W*.5,Y(.802),W*.72);
+ x.shadowColor='transparent';x.shadowBlur=0;x.shadowOffsetY=0;
  function arrow(cx,cy,sc,flip){x.save();x.translate(cx,cy);x.scale(flip?-sc:sc,sc);x.fillStyle='#ffe500';x.beginPath();x.moveTo(0,0);x.lineTo(68,-31);x.lineTo(53,7);x.lineTo(91,26);x.lineTo(7,19);x.closePath();x.fill();x.beginPath();x.moveTo(4,32);x.lineTo(61,48);x.lineTo(28,64);x.closePath();x.fill();x.restore();}
  arrow(W*.14,Y(.825),.72,false);arrow(W*.86,Y(.768),.72,true);
  // Purple footer begins exactly at the red strip's lower diagonal, without overlap.
