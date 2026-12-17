@@ -155,6 +155,23 @@ async function removeProductBackground(file,status){
  if(!(blob instanceof Blob)||!blob.size)throw new Error('El recorte no devolvió una imagen.');
  return blob;
 }
+async function preservePackageDetails(cutoutBlob,sourceFile){
+ const cut=await readFile(cutoutBlob),src=await readFile(sourceFile);
+ const w=src.naturalWidth||src.width,h=src.naturalHeight||src.height;
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(cut,0,0,w,h);
+ const frame=ctx.getImageData(0,0,w,h),data=frame.data;
+ let minX=w,minY=h,maxX=-1,maxY=-1;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=data[(y*w+x)*4+3]/255;if(a>0.10){minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}}
+ if(maxX<0)throw new Error('No se pudo detectar el producto en la foto.');
+ const px=Math.round(w*.025),py=Math.round(h*.025);
+ minX=Math.max(0,minX-px);maxX=Math.min(w-1,maxX+px);minY=Math.max(0,minY-py);maxY=Math.min(h-1,maxY+py);
+ // Mantiene una opacidad mínima dentro del contorno detectado para no borrar plástico fino, reflejos ni sellos.
+ const floor=61;
+ for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){const i=(y*w+x)*4+3;if(data[i]<floor)data[i]=floor;}
+ ctx.putImageData(frame,0,0);
+ return await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('No se pudo crear el PNG final.')),'image/png'));
+}
 async function handleImageInput(inputId,kind){
  const input=document.getElementById(inputId),status=document.getElementById('uploadStatus');
  const file=input.files&&input.files[0];if(!file)return;
@@ -176,9 +193,9 @@ async function processProductCutout(){
  status.textContent='Analizando la imagen y separando producto del fondo…';
  try{
   const blob=await removeProductBackground(originalProductFile,status);
-  // No aplicar umbrales ni filtros adicionales: conservar la máscara alfa suave de BiRefNet.
-  productImg=await readFile(blob);
-  status.textContent='Fondo eliminado con BiRefNet. El PNG conserva la máscara y transparencias generadas por el modelo.';
+  const protectedBlob=await preservePackageDetails(blob,originalProductFile);
+  productImg=await readFile(protectedBlob);
+  status.textContent='Fondo eliminado. Se protegieron detalles finos y transparencias del envase.';
   render();
  }catch(err){status.textContent='No se pudo quitar el fondo: '+(err?.message||err);render();}
 }
