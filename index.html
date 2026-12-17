@@ -195,9 +195,10 @@ function render(){
  if(brandImg){
   x.save();x.beginPath();x.rect(W*.025,Y(.008),W*.95,Y(.174));x.clip();
   // Crop the outer frame from the legacy header image while preserving the logo artwork.
-  const sx=brandImg.width*.035,sy=brandImg.height*.035,sw=brandImg.width*.93,sh=brandImg.height*.91;
-  const scale=Math.min(W*.94/sw,Y(.17)/sh),dw=sw*scale,dh=sh*scale;
-  x.drawImage(brandImg,sx,sy,sw,sh,(W-dw)/2,Y(.008)+(Y(.17)-dh)/2,dw,dh);
+  const sx=brandImg.width*.025,sy=brandImg.height*.025,sw=brandImg.width*.95,sh=brandImg.height*.95;
+  const maxW=W*.985,maxH=Y(.178);
+  const scale=Math.min(maxW/sw,maxH/sh),dw=sw*scale,dh=sh*scale;
+  x.drawImage(brandImg,sx,sy,sw,sh,(W-dw)/2,Y(.004)+(maxH-dh)/2,dw,dh);
   x.restore();
  }
  // Purple ribbon with rising diagonal, matching the reference.
@@ -272,7 +273,7 @@ function render(){
  x.beginPath();x.moveTo(-7,-8);x.quadraticCurveTo(-11,-3,-5,4);x.quadraticCurveTo(1,11,7,6);x.stroke();
  x.restore();
  if(socialPhone){x.font='italic bold 45px Arial';x.textAlign='left';x.textBaseline='middle';x.fillText(socialPhone,W*.335,row2,W*.59);}
- x.strokeStyle='#191919';x.lineWidth=4;x.strokeRect(6,6,W-12,H-12);
+ // Sin línea superior ni marco exterior: la plantilla original no los lleva.
 }
 function downloadPoster(){
  try{
