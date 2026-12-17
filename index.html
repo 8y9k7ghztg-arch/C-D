@@ -234,19 +234,27 @@ function render(){
   contain(x,productImg,cx-boxW/2,cy-boxH/2,boxW,boxH);
  }
  x.restore();
- // Red price band and yellow accents.
- const priceTopL=Y(.775),priceTopR=Y(.718),priceH=Y(.155);
- x.fillStyle='#ed1023';x.beginPath();x.moveTo(0,priceTopL);x.lineTo(W,priceTopR);x.lineTo(W,priceTopR+priceH);x.lineTo(0,priceTopL+priceH);x.closePath();x.fill();
+ // Red price strip: independent, clean parallelogram with a visible lower edge.
+ // Its lower diagonal is also the exact upper boundary of the purple footer.
+ const priceTopL=Y(.775),priceTopR=Y(.718);
+ const priceBottomL=Y(.885),priceBottomR=Y(.828);
+ x.fillStyle='#ed1023';x.beginPath();
+ x.moveTo(0,priceTopL);x.lineTo(W,priceTopR);
+ x.lineTo(W,priceBottomR);x.lineTo(0,priceBottomL);
+ x.closePath();x.fill();
+ // Price stays centered in the red band, not touching either diagonal.
  x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
  const priceSize=price.length>10?105:price.length>7?126:146;
- x.font='bold '+priceSize+'px Arial';x.fillText(price,W*.5,Y(.795),W*.72);
+ x.font='bold '+priceSize+'px Arial';x.fillText(price,W*.5,Y(.802),W*.72);
  function arrow(cx,cy,sc,flip){x.save();x.translate(cx,cy);x.scale(flip?-sc:sc,sc);x.fillStyle='#ffe500';x.beginPath();x.moveTo(0,0);x.lineTo(68,-31);x.lineTo(53,7);x.lineTo(91,26);x.lineTo(7,19);x.closePath();x.fill();x.beginPath();x.moveTo(4,32);x.lineTo(61,48);x.lineTo(28,64);x.closePath();x.fill();x.restore();}
- arrow(W*.14,Y(.815),.78,false);arrow(W*.86,Y(.758),.78,true);
- // Footer with contact details.
- const footerTop=Y(.872);
- x.fillStyle='#351052';x.fillRect(0,footerTop,W,H-footerTop);
- x.strokeStyle='#fff';x.lineWidth=11;x.beginPath();x.moveTo(W*.60,Y(.884));x.lineTo(W,Y(.855));x.stroke();
- x.beginPath();x.moveTo(W*.60,Y(.904));x.lineTo(W,Y(.875));x.stroke();
+ arrow(W*.14,Y(.825),.72,false);arrow(W*.86,Y(.768),.72,true);
+ // Purple footer begins exactly at the red strip's lower diagonal, without overlap.
+ x.fillStyle='#351052';x.beginPath();
+ x.moveTo(0,priceBottomL);x.lineTo(W,priceBottomR);x.lineTo(W,H);x.lineTo(0,H);x.closePath();x.fill();
+ // White decorative stripes live wholly inside the purple footer.
+ x.strokeStyle='#fff';x.lineWidth=11;
+ x.beginPath();x.moveTo(W*.60,Y(.900));x.lineTo(W,Y(.872));x.stroke();
+ x.beginPath();x.moveTo(W*.60,Y(.920));x.lineTo(W,Y(.892));x.stroke();
  const row1=Y(.923),row2=Y(.968);
  x.fillStyle='#4267B2';x.beginPath();x.arc(W*.285,row1,24,0,Math.PI*2);x.fill();
  x.fillStyle='#fff';x.font='bold 34px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('f',W*.285,row1+2);
