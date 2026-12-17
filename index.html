@@ -140,20 +140,33 @@ function lock(){alert('La versión de prueba no requiere clave.');}
 let removeBackgroundModule=null;
 let originalProductFile=null;
 async function removeProductBackground(file,status){
- status.textContent='Cargando herramienta de recorte…';
- if(!removeBackgroundModule) removeBackgroundModule=import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm');
- const mod=await removeBackgroundModule;
- const remove=mod.default||mod.removeBackground;
+ status.textContent='Preparando imagen para el recorte…';
+ // iPhone Safari can stall after 100% on large full-resolution inference; run the model on a bounded copy.
+ const source=await readFile(file);
+ const maxSide=768,scale=Math.min(1,maxSide/Math.max(source.naturalWidth,source.naturalHeight));
+ const workFile=await new Promise((resolve,reject)=>{
+  const w=Math.max(2,Math.round(source.naturalWidth*scale)),h=Math.max(2,Math.round(source.naturalHeight*scale));
+  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext('2d');ctx.drawImage(source,0,0,w,h);
+  canvas.toBlob(blob=>blob?resolve(new File([blob],'product-work.jpg',{type:'image/jpeg'})):reject(new Error('No se pudo preparar la imagen.')),'image/jpeg',0.92);
+ });
+ status.textContent='Cargando el recortador…';
+ if(!removeBackgroundModule)removeBackgroundModule=import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm');
+ const mod=await removeBackgroundModule,remove=mod.default||mod.removeBackground;
  if(typeof remove!=='function')throw new Error('No se pudo cargar el módulo de recorte.');
+ status.textContent='Quitando el fondo…';
  const config={
   publicPath:'https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/',
-  model:'isnet',device:'cpu',
+  model:'isnet_quint8',device:'cpu',
   output:{format:'image/png',type:'foreground'},
-  progress:(key,current,total)=>{status.textContent=total>0?'Quitando fondo… '+Math.round(current/total*100)+'%':'Procesando el producto…';}
+  progress:(key,current,total)=>{status.textContent=total>0?'Quitando fondo… '+Math.round(current/total*100)+'%':'Analizando el producto…';}
  };
- const blob=await remove(file,config);
- if(!(blob instanceof Blob)||!blob.size)throw new Error('El recorte no devolvió una imagen.');
- return blob;
+ const result=await Promise.race([
+  remove(workFile,config),
+  new Promise((_,reject)=>setTimeout(()=>reject(new Error('El recortador se quedó sin responder en este iPhone. Prueba una imagen más pequeña.')),90000))
+ ]);
+ if(!(result instanceof Blob)||!result.size)throw new Error('El recortador no devolvió una imagen válida.');
+ return result;
 }
 async function preservePackageDetails(cutoutBlob,sourceFile,status){
  status.textContent='Protegiendo la carne, las etiquetas y el plástico…';
