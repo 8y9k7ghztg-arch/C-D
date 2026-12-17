@@ -63,7 +63,7 @@ canvas{width:min(100%,540px);height:auto;border:1px solid #ddd;border-radius:5px
  <h2 style="margin-top:20px">3. Ajustes de la foto</h2>
  <div class="row">
   <div><label>Posición horizontal</label><input id="posX" type="range" min="10" max="90" value="50" style="width:100%"></div>
-  <div><label>Tamaño</label><input id="scale" type="range" min="45" max="110" value="82" style="width:100%"></div>
+  <div><label>Tamaño</label><input id="scale" type="range" min="70" max="180" value="130" style="width:100%"></div>
  </div>
  <div class="row">
   <div><label>Altura de la foto</label><input id="posY" type="range" min="35" max="85" value="62" style="width:100%"></div>
@@ -146,24 +146,30 @@ function render(){
  x.textAlign='center';x.fillStyle='#fff';x.font='bold 76px Arial';x.fillText(document.getElementById('title').value,W/2,bandY+bandH*.52);
  x.fillStyle='#ffe500';x.font='bold 66px Arial';x.fillText(document.getElementById('subtitle').value,W/2,bandY+bandH*.87);
  const sceneY=bandY+bandH+24, priceY=H*.685, sceneH=priceY-sceneY;
- if(bgImg)cover(x,bgImg,0,sceneY,W,sceneH);else{let g=x.createLinearGradient(0,sceneY,0,priceY);g.addColorStop(0,'#314a24');g.addColorStop(.65,'#8cb44b');g.addColorStop(1,'#9a7047');x.fillStyle=g;x.fillRect(0,sceneY,W,sceneH);x.fillStyle='#7a5739';x.fillRect(0,priceY-95,W,95)}
- if(productImg){let size=Number(document.getElementById('scale').value)/100,boxW=W*.72*size,boxH=sceneH*.9*size,cx=W*Number(document.getElementById('posX').value)/100,cy=sceneY+sceneH*Number(document.getElementById('posY').value)/100;contain(x,productImg,cx-boxW/2,cy-boxH/2,boxW,boxH)}
- // Badge
- x.fillStyle='#ffe500';x.strokeStyle='#fff';x.lineWidth=9;x.beginPath();const bx=W*.78,by=sceneY+sceneH*.25,bw=W*.18,bh=170,br=24;
- x.moveTo(bx+br,by);x.lineTo(bx+bw-br,by);x.quadraticCurveTo(bx+bw,by,bx+bw,by+br);
- x.lineTo(bx+bw,by+bh-br);x.quadraticCurveTo(bx+bw,by+bh,bx+bw-br,by+bh);
- x.lineTo(bx+br,by+bh);x.quadraticCurveTo(bx,by+bh,bx,by+bh-br);
- x.lineTo(bx,by+br);x.quadraticCurveTo(bx,by,bx+br,by);x.closePath();x.fill();x.stroke();x.fillStyle='#351052';x.textAlign='center';x.font='bold 48px Arial';x.fillText(document.getElementById('badge').value,W*.87,sceneY+sceneH*.25+98);
+ if(bgImg)cover(x,bgImg,0,sceneY,W,sceneH);else{
+  const g=x.createLinearGradient(0,sceneY,0,priceY);
+  g.addColorStop(0,'#f4eee5');g.addColorStop(.72,'#e8dccb');g.addColorStop(1,'#c6a987');
+  x.fillStyle=g;x.fillRect(0,sceneY,W,sceneH);
+  x.fillStyle='#b58c63';x.fillRect(0,priceY-72,W,72);
+ }
+ if(productImg){
+  const size=Number(document.getElementById('scale').value)/100;
+  const boxW=W*.92*size,boxH=sceneH*1.22*size;
+  const cx=W*Number(document.getElementById('posX').value)/100;
+  const cy=sceneY+sceneH*Number(document.getElementById('posY').value)/100;
+  x.save();x.beginPath();x.rect(0,sceneY,W,sceneH);x.clip();
+  contain(x,productImg,cx-boxW/2,cy-boxH/2,boxW,boxH);x.restore();
+ }
  // Price strip
  x.save();x.translate(W/2,priceY+95);x.rotate(-.055);x.fillStyle='#ed1023';x.fillRect(-W*.62,-92,W*1.24,184);x.fillStyle='#fff';x.textAlign='center';x.font='bold 142px Arial';x.fillText(document.getElementById('price').value,0,48);x.restore();
  // Footer
  const fy=priceY+190;
  x.fillStyle='#fff';x.fillRect(0,fy,W,H-fy);
- if(brandImg)contain(x,brandImg,100,fy+5,W-200,205);
- const bandTop=fy+215;
+ const bandTop=fy+18;
  x.fillStyle='#351052';x.fillRect(0,bandTop,W,H-bandTop);
- x.textAlign='center';x.fillStyle='#fff';x.font='bold 36px Arial';x.fillText('Walker Martínez #241, Peumo',W/2,bandTop+62);
- x.fillStyle='#ffe500';x.font='bold 34px Arial';x.fillText('OFERTA VÁLIDA HASTA AGOTAR STOCK',W/2,bandTop+120);
+ x.textAlign='center';x.fillStyle='#fff';x.font='bold 36px Arial';x.fillText('El ahorro a la vuelta de la esquina',W/2,bandTop+62);
+ x.fillStyle='#ffe500';x.font='bold 34px Arial';x.fillText('Walker Martínez #241, Peumo',W/2,bandTop+112);
+ x.fillStyle='#ffe500';x.font='bold 30px Arial';x.fillText('OFERTA VÁLIDA HASTA AGOTAR STOCK',W/2,bandTop+158);
 }
 function downloadPoster(){
  try{
