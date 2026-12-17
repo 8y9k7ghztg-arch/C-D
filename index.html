@@ -281,27 +281,37 @@ function render(){
  x.strokeStyle='#fff';x.lineWidth=11;
  x.beginPath();x.moveTo(W*.68,Y(.875));x.lineTo(W,Y(.855));x.stroke();
  x.beginPath();x.moveTo(W*.68,Y(.895));x.lineTo(W,Y(.875));x.stroke();
- const rowAddress=Y(.91),row1=Y(.945),row2=Y(.98);
- // Location pin and address, aligned with the social contact rows.
+ const rowAddress=Y(.91),row1=Y(.945),row2=Y(.98),iconX=W*.285,textX=W*.335;
+ // Clean, consistent contact icons with crisp edges and balanced alignment.
+ x.save();
+ // Location marker
  x.fillStyle='#e53935';x.beginPath();
- x.arc(W*.285,rowAddress-7,22,Math.PI,0);
- x.quadraticCurveTo(W*.285+22,rowAddress+18,W*.285,rowAddress+31);
- x.quadraticCurveTo(W*.285-22,rowAddress+18,W*.285-22,rowAddress-7);
+ x.moveTo(iconX,rowAddress+25);
+ x.bezierCurveTo(iconX-5,rowAddress+17,iconX-22,rowAddress-2,iconX-22,rowAddress-10);
+ x.arc(iconX,rowAddress-10,22,Math.PI,0,false);
+ x.bezierCurveTo(iconX+22,rowAddress-2,iconX+5,rowAddress+17,iconX,rowAddress+25);
  x.closePath();x.fill();
- x.fillStyle='#fff';x.beginPath();x.arc(W*.285,rowAddress-7,8,0,Math.PI*2);x.fill();
+ x.fillStyle='#fff';x.beginPath();x.arc(iconX,rowAddress-10,7.5,0,Math.PI*2);x.fill();
  x.fillStyle='#fff';x.font='bold 37px Arial';x.textAlign='left';x.textBaseline='middle';
- x.fillText('Walker Martínez #241, Peumo',W*.335,rowAddress,W*.62);
- x.fillStyle='#4267B2';x.beginPath();x.arc(W*.285,row1,25,0,Math.PI*2);x.fill();
- x.fillStyle='#fff';x.font='bold 43px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('f',W*.285,row1+2);
- if(socialName){x.font='italic bold 43px Arial';x.textAlign='left';x.fillText(socialName,W*.335,row1,W*.62);}
- x.fillStyle='#25D366';x.beginPath();x.arc(W*.285,row2,25,0,Math.PI*2);x.fill();
- x.save();x.translate(W*.285,row2);x.strokeStyle='#fff';x.lineWidth=4.2;x.lineCap='round';x.lineJoin='round';
- // WhatsApp speech bubble and handset mark.
- x.beginPath();x.moveTo(-12,-11);x.quadraticCurveTo(-17,-5,-13,5);x.quadraticCurveTo(-8,15,3,14);x.lineTo(12,10);x.quadraticCurveTo(17,6,15,-4);x.quadraticCurveTo(11,-15,1,-16);x.quadraticCurveTo(-7,-17,-12,-11);x.stroke();
- x.beginPath();x.moveTo(-12,8);x.lineTo(-17,16);x.lineTo(-6,13);x.stroke();
- x.beginPath();x.moveTo(-7,-8);x.quadraticCurveTo(-11,-3,-5,4);x.quadraticCurveTo(1,11,7,6);x.stroke();
+ x.fillText('Walker Martínez #241, Peumo',textX,rowAddress,W*.62);
+ // Facebook: official blue disc and clean white f glyph.
+ x.fillStyle='#1877F2';x.beginPath();x.arc(iconX,row1,25,0,Math.PI*2);x.fill();
+ x.fillStyle='#fff';x.font='bold 48px Arial';x.textAlign='center';x.textBaseline='middle';
+ x.fillText('f',iconX+1,row1+4);
+ if(socialName){x.font='italic bold 43px Arial';x.textAlign='left';x.fillText(socialName,textX,row1,W*.62);}
+ // WhatsApp: green disc, clear white speech-bubble outline and handset.
+ x.fillStyle='#25D366';x.beginPath();x.arc(iconX,row2,25,0,Math.PI*2);x.fill();
+ x.save();x.translate(iconX,row2);x.strokeStyle='#fff';x.lineWidth=3.4;x.lineCap='round';x.lineJoin='round';
+ x.beginPath();
+ x.moveTo(-13,-11);x.quadraticCurveTo(-18,-4,-13,7);x.quadraticCurveTo(-7,17,5,15);
+ x.quadraticCurveTo(17,12,17,-1);x.quadraticCurveTo(16,-15,3,-17);
+ x.quadraticCurveTo(-7,-18,-13,-11);x.closePath();x.stroke();
+ x.beginPath();x.moveTo(-13,8);x.lineTo(-18,17);x.lineTo(-6,14);x.stroke();
+ x.beginPath();x.moveTo(-7,-8);x.quadraticCurveTo(-11,-3,-6,3);
+ x.quadraticCurveTo(0,11,7,7);x.stroke();
  x.restore();
- if(socialPhone){x.font='italic bold 43px Arial';x.textAlign='left';x.textBaseline='middle';x.fillText(socialPhone,W*.335,row2,W*.62);}
+ if(socialPhone){x.font='italic bold 43px Arial';x.textAlign='left';x.textBaseline='middle';x.fillText(socialPhone,textX,row2,W*.62);}
+ x.restore();
  // Sin línea superior ni marco exterior: la plantilla original no los lleva.
 }
 function downloadPoster(){
