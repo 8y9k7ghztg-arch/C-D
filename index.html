@@ -49,11 +49,11 @@ canvas{width:min(100%,540px);height:auto;border:1px solid #ddd;border-radius:5px
 <main>
 <section class="panel">
  <h2>1. Datos de la oferta</h2>
- <label>Producto / título</label><input id="title" type="text" value="Coca-Cola 3 Litros">
- <label>Variedad o descripción</label><input id="subtitle" type="text" value="Normal y Cero">
+ <label>Producto / título</label><input id="title" type="text" value="" placeholder="Nombre del producto">
+ <label>Variedad o descripción</label><input id="subtitle" type="text" value="" placeholder="Variedad o descripción">
  <div class="row">
-  <div><label>Precio</label><input id="price" type="text" value="$2.590.-"></div>
-  <div><label>Texto destacado</label><input id="badge" type="text" value="3 Litros"></div>
+  <div><label>Precio</label><input id="price" type="text" value="" placeholder="Precio"></div>
+  <div><label>Texto destacado</label><input id="badge" type="text" value="" placeholder="Texto destacado (opcional)"></div>
  </div>
  <h2 style="margin-top:20px">2. Imágenes</h2>
  <p class="hint">Logo oficial de Distribuidora C&D incorporado y protegido: no se reemplaza ni se deforma.</p>
@@ -66,7 +66,11 @@ canvas{width:min(100%,540px);height:auto;border:1px solid #ddd;border-radius:5px
   <div><label>Tamaño</label><input id="scale" type="range" min="60" max="125" value="100" style="width:100%"></div>
  </div>
  <div class="row">
-  <div><label>Altura de la foto</label><input id="posY" type="range" min="40" max="70" value="50" style="width:100%"></div>
+  <div><label>Facebook / nombre del local</label><input id="socialName" type="text" value="" placeholder="Nombre para mostrar"></div>
+  <div><label>WhatsApp / teléfono</label><input id="socialPhone" type="text" value="" placeholder="Número de contacto"></div>
+ </div>
+ <div class="row">
+ <div><label>Altura de la foto</label><input id="posY" type="range" min="40" max="70" value="50" style="width:100%"></div>
   <div><label> </label><p class="hint">El encabezado mantiene siempre las proporciones del logo oficial.</p></div>
  </div>
  <div class="note" style="margin-top:16px">Consejo: usa una foto del producto con fondo blanco o transparente para que quede más limpio. El encabezado se mantiene como imagen y no se vuelve a dibujar.</div>
@@ -142,6 +146,7 @@ async function handleImageInput(inputId,kind){
  try{
   let img;
   if(kind==='product'){
+   document.getElementById('posX').value='50';document.getElementById('posY').value='50';
    const transparentBlob=await removeProductBackground(file,status);
    img=await readFile(transparentBlob);
    productImg=img;
@@ -160,7 +165,7 @@ async function handleImageInput(inputId,kind){
 }
 document.getElementById('productFile').addEventListener('change',()=>handleImageInput('productFile','product'));
 document.getElementById('bgFile').addEventListener('change',()=>handleImageInput('bgFile','background'));
-['title','subtitle','price','badge','posX','posY','scale'].forEach(id=>{
+['title','subtitle','price','badge','socialName','socialPhone','posX','posY','scale'].forEach(id=>{
  document.getElementById(id).addEventListener('input',()=>render());
 });
 function cover(ctx,img,x,y,w,h){let s=Math.max(w/img.width,h/img.height),sw=w/s,sh=h/s,sx=(img.width-sw)/2,sy=(img.height-sh)/2;ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h)}
@@ -182,7 +187,7 @@ function coverBlurred(ctx,img,x,y,w,h,blur){
 }
 function render(){
  const c=document.getElementById('poster'),x=c.getContext('2d'),W=c.width,H=c.height;
- const title=document.getElementById('title').value.trim(),subtitle=document.getElementById('subtitle').value.trim(),price=document.getElementById('price').value.trim();
+ const title=document.getElementById('title').value.trim(),subtitle=document.getElementById('subtitle').value.trim(),price=document.getElementById('price').value.trim(),socialName=document.getElementById('socialName').value.trim(),socialPhone=document.getElementById('socialPhone').value.trim();
  const Y=v=>H*v;
  x.fillStyle='#fff';x.fillRect(0,0,W,H);
  // Rebuilt clean header: white field with the official logo artwork, without the old framed template base.
@@ -253,15 +258,19 @@ function render(){
  x.moveTo(0,priceBottomL);x.lineTo(W,priceBottomR);x.lineTo(W,H);x.lineTo(0,H);x.closePath();x.fill();
  // White decorative stripes live wholly inside the purple footer.
  x.strokeStyle='#fff';x.lineWidth=11;
- x.beginPath();x.moveTo(W*.60,Y(.900));x.lineTo(W,Y(.872));x.stroke();
- x.beginPath();x.moveTo(W*.60,Y(.920));x.lineTo(W,Y(.892));x.stroke();
+ x.beginPath();x.moveTo(W*.68,Y(.875));x.lineTo(W,Y(.855));x.stroke();
+ x.beginPath();x.moveTo(W*.68,Y(.895));x.lineTo(W,Y(.875));x.stroke();
  const row1=Y(.923),row2=Y(.968);
- x.fillStyle='#4267B2';x.beginPath();x.arc(W*.285,row1,24,0,Math.PI*2);x.fill();
- x.fillStyle='#fff';x.font='bold 34px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('f',W*.285,row1+2);
- x.font='italic bold 46px Arial';x.textAlign='left';x.fillText('Distribuidora C&D',W*.335,row1,W*.59);
- x.fillStyle='#25D366';x.beginPath();x.arc(W*.285,row2,24,0,Math.PI*2);x.fill();
- x.fillStyle='#fff';x.font='bold 30px Arial';x.textAlign='center';x.fillText('◔',W*.285,row2);
- x.font='italic bold 45px Arial';x.textAlign='left';x.fillText('+569 7553 9125',W*.335,row2,W*.59);
+ x.fillStyle='#4267B2';x.beginPath();x.arc(W*.285,row1,25,0,Math.PI*2);x.fill();
+ x.fillStyle='#fff';x.font='bold 43px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('f',W*.285,row1+2);
+ if(socialName){x.font='italic bold 46px Arial';x.textAlign='left';x.fillText(socialName,W*.335,row1,W*.59);}
+ x.fillStyle='#25D366';x.beginPath();x.arc(W*.285,row2,25,0,Math.PI*2);x.fill();
+ x.save();x.translate(W*.285,row2);x.strokeStyle='#fff';x.lineWidth=4.5;x.lineCap='round';x.lineJoin='round';
+ x.beginPath();x.arc(0,0,14,-2.25,1.15);x.stroke();
+ x.beginPath();x.moveTo(-10,9);x.lineTo(-15,15);x.lineTo(-5,13);x.stroke();
+ x.beginPath();x.moveTo(-7,-7);x.quadraticCurveTo(-11,-2,-5,4);x.quadraticCurveTo(1,11,7,6);x.stroke();
+ x.restore();
+ if(socialPhone){x.font='italic bold 45px Arial';x.textAlign='left';x.textBaseline='middle';x.fillText(socialPhone,W*.335,row2,W*.59);}
  x.strokeStyle='#191919';x.lineWidth=4;x.strokeRect(6,6,W-12,H-12);
 }
 function downloadPoster(){
@@ -276,7 +285,7 @@ function downloadPoster(){
   },'image/png');
  }catch(err){alert('No se pudo descargar el afiche: '+err.message);}
 }
-function resetForm(){document.getElementById('title').value='Nombre del producto';document.getElementById('subtitle').value='Presentación';document.getElementById('price').value='$0.000.-';document.getElementById('badge').value='Oferta';productImg=null;bgImg=null;document.getElementById('productFile').value='';document.getElementById('bgFile').value='';document.getElementById('uploadStatus').textContent='Todavía no has cargado una foto.';render()}
+function resetForm(){document.getElementById('title').value='';document.getElementById('subtitle').value='';document.getElementById('price').value='';document.getElementById('badge').value='';document.getElementById('socialName').value='';document.getElementById('socialPhone').value='';document.getElementById('posX').value='50';document.getElementById('posY').value='50';document.getElementById('scale').value='100';productImg=null;bgImg=null;document.getElementById('productFile').value='';document.getElementById('bgFile').value='';document.getElementById('uploadStatus').textContent='Todavía no has cargado una foto.';render()}
 init();
 </script>
 </body></html>
