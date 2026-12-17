@@ -160,45 +160,42 @@ async function preservePackageDetails(cutoutBlob,sourceFile){
  const w=src.naturalWidth||src.width,h=src.naturalHeight||src.height,n=w*h;
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
- // La fotografía original aporta todos los colores; el modelo aporta solo la silueta.
  ctx.drawImage(src,0,0,w,h);
  const original=ctx.getImageData(0,0,w,h);
- const maskCanvas=document.createElement('canvas');maskCanvas.width=w;maskCanvas.height=h;
- const maskCtx=maskCanvas.getContext('2d',{willReadFrequently:true});
- maskCtx.drawImage(cut,0,0,w,h);
- const raw=maskCtx.getImageData(0,0,w,h).data;
+ const mc=document.createElement('canvas');mc.width=w;mc.height=h;
+ const mx=mc.getContext('2d',{willReadFrequently:true});mx.drawImage(cut,0,0,w,h);
+ const raw=mx.getImageData(0,0,w,h).data;
  const base=new Uint8Array(n);
- for(let p=0;p<n;p++)base[p]=raw[p*4+3]>=36?1:0;
- // Cierre morfológico pequeño: une cortes diminutos dentro del envase sin expandir mucho el borde.
- const dil=new Uint8Array(n),closed=new Uint8Array(n);
+ for(let p=0;p<n;p++)base[p]=raw[p*4+3]>=30?1:0;
+ // Cierre morfológico a escala de la imagen: sella huecos y cortes más anchos dentro del producto.
+ const radius=Math.max(5,Math.min(18,Math.round(Math.min(w,h)*0.012)));
+ const tmp=new Uint8Array(n),dil=new Uint8Array(n),tmp2=new Uint8Array(n),closed=new Uint8Array(n);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  let v=0;
-  for(let dy=-2;dy<=2&&!v;dy++)for(let dx=-2;dx<=2;dx++){
-   const xx=x+dx,yy=y+dy;if(xx>=0&&xx<w&&yy>=0&&yy<h&&base[yy*w+xx]){v=1;break;}
-  }
+  let v=0;for(let xx=Math.max(0,x-radius);xx<=Math.min(w-1,x+radius);xx++)if(base[y*w+xx]){v=1;break;}
+  tmp[y*w+x]=v;
+ }
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  let v=0;for(let yy=Math.max(0,y-radius);yy<=Math.min(h-1,y+radius);yy++)if(tmp[yy*w+x]){v=1;break;}
   dil[y*w+x]=v;
  }
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  let v=1;
-  for(let dy=-2;dy<=2&&v;dy++)for(let dx=-2;dx<=2;dx++){
-   const xx=x+dx,yy=y+dy;if(xx<0||xx>=w||yy<0||yy>=h||!dil[yy*w+xx]){v=0;break;}
-  }
+  let v=1;for(let xx=Math.max(0,x-radius);xx<=Math.min(w-1,x+radius);xx++)if(!dil[y*w+xx]){v=0;break;}
+  tmp2[y*w+x]=v;
+ }
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  let v=1;for(let yy=Math.max(0,y-radius);yy<=Math.min(h-1,y+radius);yy++)if(!tmp2[yy*w+x]){v=0;break;}
   closed[y*w+x]=v;
  }
- // Flood-fill desde los bordes: los huecos encerrados dentro del paquete se consideran producto.
+ // Flood fill del fondo desde los bordes; los huecos interiores pasan a ser parte del producto.
  const outside=new Uint8Array(n),queue=new Int32Array(n);let head=0,tail=0;
  const push=p=>{if(!outside[p]&&!closed[p]){outside[p]=1;queue[tail++]=p;}};
  for(let x=0;x<w;x++){push(x);push((h-1)*w+x);}
  for(let y=0;y<h;y++){push(y*w);push(y*w+w-1);}
- while(head<tail){
-  const p=queue[head++],x=p%w,y=(p-x)/w;
-  if(x>0)push(p-1);if(x<w-1)push(p+1);
-  if(y>0)push(p-w);if(y<h-1)push(p+w);
- }
+ while(head<tail){const p=queue[head++],x=p%w,y=(p-x)/w;if(x>0)push(p-1);if(x<w-1)push(p+1);if(y>0)push(p-w);if(y<h-1)push(p+w);}
  const pixels=original.data;
  for(let p=0;p<n;p++){
   const alpha=raw[p*4+3];
-  if(closed[p]&&!outside[p]&&alpha<210)pixels[p*4+3]=255;
+  if(closed[p]&&!outside[p])pixels[p*4+3]=255;
   else pixels[p*4+3]=alpha;
  }
  ctx.putImageData(original,0,0);
