@@ -66,8 +66,8 @@ canvas{width:min(100%,540px);height:auto;border:1px solid #ddd;border-radius:5px
   <div><label>Tamaño</label><input id="scale" type="range" min="60" max="125" value="100" style="width:100%"></div>
  </div>
  <div class="row">
-  <div><label>Facebook / nombre del local</label><input id="socialName" type="text" value="" placeholder="Nombre para mostrar"></div>
-  <div><label>WhatsApp / teléfono</label><input id="socialPhone" type="text" value="" placeholder="Número de contacto"></div>
+  <div><label>Facebook / nombre del local</label><input id="socialName" type="text" value="Distribuidora C&D" placeholder="Nombre para mostrar"></div>
+  <div><label>WhatsApp / teléfono</label><input id="socialPhone" type="text" value="+56975539125" placeholder="Número de contacto"></div>
  </div>
  <div class="row">
  <div><label>Altura de la foto</label><input id="posY" type="range" min="40" max="70" value="50" style="width:100%"></div>
@@ -265,10 +265,11 @@ function render(){
  x.fillStyle='#fff';x.font='bold 43px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('f',W*.285,row1+2);
  if(socialName){x.font='italic bold 46px Arial';x.textAlign='left';x.fillText(socialName,W*.335,row1,W*.59);}
  x.fillStyle='#25D366';x.beginPath();x.arc(W*.285,row2,25,0,Math.PI*2);x.fill();
- x.save();x.translate(W*.285,row2);x.strokeStyle='#fff';x.lineWidth=4.5;x.lineCap='round';x.lineJoin='round';
- x.beginPath();x.arc(0,0,14,-2.25,1.15);x.stroke();
- x.beginPath();x.moveTo(-10,9);x.lineTo(-15,15);x.lineTo(-5,13);x.stroke();
- x.beginPath();x.moveTo(-7,-7);x.quadraticCurveTo(-11,-2,-5,4);x.quadraticCurveTo(1,11,7,6);x.stroke();
+ x.save();x.translate(W*.285,row2);x.strokeStyle='#fff';x.lineWidth=4.2;x.lineCap='round';x.lineJoin='round';
+ // Official WhatsApp-style speech bubble with handset, clean and centered.
+ x.beginPath();x.moveTo(-12,-11);x.quadraticCurveTo(-17,-5,-13,5);x.quadraticCurveTo(-8,15,3,14);x.lineTo(12,10);x.quadraticCurveTo(17,6,15,-4);x.quadraticCurveTo(11,-15,1,-16);x.quadraticCurveTo(-7,-17,-12,-11);x.stroke();
+ x.beginPath();x.moveTo(-12,8);x.lineTo(-17,16);x.lineTo(-6,13);x.stroke();
+ x.beginPath();x.moveTo(-7,-8);x.quadraticCurveTo(-11,-3,-5,4);x.quadraticCurveTo(1,11,7,6);x.stroke();
  x.restore();
  if(socialPhone){x.font='italic bold 45px Arial';x.textAlign='left';x.textBaseline='middle';x.fillText(socialPhone,W*.335,row2,W*.59);}
  x.strokeStyle='#191919';x.lineWidth=4;x.strokeRect(6,6,W-12,H-12);
