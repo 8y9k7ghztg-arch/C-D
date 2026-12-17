@@ -198,7 +198,7 @@ function render(){
   x.fillStyle='#fff';x.fillRect(0,0,W,Y(.185));
   x.beginPath();x.rect(W*.015,Y(.006),W*.97,Y(.176));x.clip();
   // Crop extra top/bottom margin from the logo asset and fit it proportionally.
-  const sx=brandImg.width*.02,sy=brandImg.height*.075,sw=brandImg.width*.96,sh=brandImg.height*.84;
+  const sx=brandImg.width*.115,sy=brandImg.height*.075,sw=brandImg.width*.875,sh=brandImg.height*.84;
   const maxW=W*.975,maxH=Y(.168);
   const scale=Math.min(maxW/sw,maxH/sh),dw=sw*scale,dh=sh*scale;
   x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
