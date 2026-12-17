@@ -337,6 +337,20 @@ function render(){
    x.fillStyle=i?'#d52835':'#f0c84a';x.beginPath();x.arc(cx,cy+8,17,0,Math.PI*2);x.fill();
    x.strokeStyle='#fff0b5';x.lineWidth=3;x.stroke();
   });
+  // Ramitas de acebo pequeñas en los extremos del pie; mantienen libre el contenido.
+  function holly(cx,cy,flip){
+   x.save();x.translate(cx,cy);x.scale(flip?-1:1,1);
+   x.strokeStyle='#28613d';x.lineWidth=5;x.lineCap='round';
+   x.beginPath();x.moveTo(0,0);x.quadraticCurveTo(24,-13,47,-2);x.stroke();
+   x.fillStyle='#28613d';
+   [[12,-7],[22,-15],[31,-9]].forEach(([lx,ly])=>{
+    x.beginPath();x.ellipse(lx,ly,10,5,-.55,0,Math.PI*2);x.fill();
+   });
+   x.fillStyle='#c92535';
+   [[25,-2],[34,3],[18,4]].forEach(([bx,by])=>{x.beginPath();x.arc(bx,by,5,0,Math.PI*2);x.fill();});
+   x.restore();
+  }
+  holly(W*.035,Y(.805),false);holly(W*.965,Y(.805),true);
   // Borde dorado sutil sobre el inicio del pie morado y detalle festivo final.
   x.strokeStyle='#e7c45b';x.lineWidth=6;x.beginPath();x.moveTo(0,Y(.886));x.lineTo(W,Y(.829));x.stroke();
   x.fillStyle='#fff0c5';x.textAlign='left';x.font='bold 32px Arial';x.fillText('✦',W*.035,Y(.96));
