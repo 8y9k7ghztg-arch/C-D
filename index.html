@@ -203,12 +203,13 @@ function render(){
  if(brandImg){
   x.save();
   x.beginPath();x.rect(0,0,W,headerBottom);x.clip();
-  const boxW=W*.995;
+  // Slightly reduce and lift the original logo so its red underline stays fully
+  // inside the white header and clear of the diagonal purple ribbon.
+  const boxW=W*.80;
   const scale=boxW/brandImg.width;
   const dw=brandImg.width*scale,dh=brandImg.height*scale;
   x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
-  // Horizontal master logo fills the white header; crop only excess white padding vertically.
-  x.drawImage(brandImg,(W-dw)/2,(headerBottom-dh)/2,dw,dh);
+  x.drawImage(brandImg,(W-dw)/2,0,dw,dh);
   x.restore();
  }
  // Purple ribbon with rising diagonal, matching the reference.
@@ -292,12 +293,13 @@ function render(){
  // Official, flat SVG brand marks: crisp vector edges, no hand-drawn/cartoon treatment.
  const iconSize=56;
  if(locationLogo)x.drawImage(locationLogo,iconX-iconSize/2,rowAddress-iconSize/2,iconSize,iconSize);
- x.fillStyle='#fff';x.font='bold 37px Arial';x.textAlign='left';x.textBaseline='middle';
+ const contactFont='bold 40px Arial';
+ x.fillStyle='#fff';x.font=contactFont;x.textAlign='left';x.textBaseline='middle';
  x.fillText('Walker Martínez #241, Peumo',textX,rowAddress,W*.62);
  if(facebookLogo)x.drawImage(facebookLogo,iconX-iconSize/2,row1-iconSize/2,iconSize,iconSize);
- if(socialName){x.fillStyle='#fff';x.font='italic bold 43px Arial';x.textAlign='left';x.fillText(socialName,textX,row1,W*.62);}
+ if(socialName){x.fillStyle='#fff';x.font=contactFont;x.textAlign='left';x.textBaseline='middle';x.fillText(socialName,textX,row1,W*.62);}
  if(whatsappLogo)x.drawImage(whatsappLogo,iconX-iconSize/2,row2-iconSize/2,iconSize,iconSize);
- if(socialPhone){x.fillStyle='#fff';x.font='italic bold 43px Arial';x.textAlign='left';x.textBaseline='middle';x.fillText(socialPhone,textX,row2,W*.62);}
+ if(socialPhone){x.fillStyle='#fff';x.font=contactFont;x.textAlign='left';x.textBaseline='middle';x.fillText(socialPhone,textX,row2,W*.62);}
  // Sin línea superior ni marco exterior: la plantilla original no los lleva.
 }
 function downloadPoster(){
