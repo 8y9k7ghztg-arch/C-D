@@ -65,8 +65,9 @@ canvas{width:min(100%,540px);height:auto;border:1px solid #ddd;border-radius:5px
  </div>
  <h2 style="margin-top:20px">2. Imágenes</h2>
  <p class="hint">Logo oficial de Distribuidora C&D incorporado y protegido: no se reemplaza ni se deforma.</p>
- <label>Foto del producto (se quitará el fondo automáticamente)</label><input id="productFile" type="file" accept="image/*,.jpg,.jpeg,.png,.webp">
- <p id="uploadStatus" class="hint" role="status" aria-live="polite">Al subirla, la app eliminará el fondo y dejará solo el producto. La primera vez puede tardar mientras descarga el modelo.</p>
+ <label>Foto del producto</label><input id="productFile" type="file" accept="image/*,.jpg,.jpeg,.png,.webp">
+ <div class="row" style="margin-top:10px"><div><button type="button" class="primary" style="width:100%" onclick="processProductCutout()">Quitar fondo automáticamente</button></div><div><button type="button" class="light" style="width:100%" onclick="useOriginalProduct()">Usar foto original</button></div></div>
+ <p id="uploadStatus" class="hint" role="status" aria-live="polite">La foto se carga primero sin modificar. Puedes conservarla o quitar el fondo manualmente; el original nunca se pierde.</p>
  <label>Foto de fondo de tu local (opcional)</label><input id="bgFile" type="file" accept="image/*"><p class="hint">Sube una foto de tu negocio. Se aplicará difuminado automáticamente para que el producto destaque.</p>
  <h2 style="margin-top:20px">Temporada del diseño</h2>
  <label for="season">Estilo del afiche</label>
@@ -138,54 +139,58 @@ function setPin(){alert('La versión de prueba no requiere clave.');}
 function unlock(){alert('La versión de prueba no requiere clave.');}
 function lock(){alert('La versión de prueba no requiere clave.');}
 let removeBackgroundModule=null;
+let originalProductImg=null;
+let originalProductFile=null;
 async function removeProductBackground(file,status){
- status.textContent='Cargando herramienta de recorte. Mantén esta página abierta…';
- if(!removeBackgroundModule){
-  removeBackgroundModule=import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm');
- }
+ status.textContent='Cargando herramienta de recorte…';
+ if(!removeBackgroundModule) removeBackgroundModule=import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm');
  const mod=await removeBackgroundModule;
  const remove=mod.default||mod.removeBackground;
  if(typeof remove!=='function')throw new Error('No se pudo cargar el módulo de recorte.');
  const config={
   publicPath:'https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/',
-  model:'isnet_quint8',
-  device:'cpu',
+  model:'isnet_quint8',device:'cpu',
   output:{format:'image/png',type:'foreground'},
-  progress:(key,current,total)=>{
-   if(total>0)status.textContent='Quitando fondo… '+Math.round(current/total*100)+'%';
-   else status.textContent='Procesando el producto…';
-  }
+  progress:(key,current,total)=>{status.textContent=total>0?'Quitando fondo… '+Math.round(current/total*100)+'%':'Procesando el producto…';}
  };
- const transparentBlob=await remove(file,config);
- if(!(transparentBlob instanceof Blob)||transparentBlob.size===0)throw new Error('El recorte no devolvió una imagen.');
- return transparentBlob;
+ const blob=await remove(file,config);
+ if(!(blob instanceof Blob)||!blob.size)throw new Error('El recorte no devolvió una imagen.');
+ return blob;
 }
 async function handleImageInput(inputId,kind){
  const input=document.getElementById(inputId), status=document.getElementById('uploadStatus');
- const file=input.files && input.files[0];
- if(!file)return;
- if(kind==='product')status.textContent='Eliminando el fondo de '+file.name+'…';
+ const file=input.files&&input.files[0]; if(!file)return;
  try{
-  let img;
+  const img=await readFile(file);
   if(kind==='product'){
-   document.getElementById('posX').value='50';document.getElementById('posY').value='50';
-   const transparentBlob=await removeProductBackground(file,status);
-   img=await readFile(transparentBlob);
-   productImg=img;
-   status.textContent='Fondo eliminado. Producto listo y transparente: '+file.name;
-  }else{
-   img=await readFile(file);
-   if(kind==='brand')brandImg=img;
-   else if(kind==='background')bgImg=img;
-  }
+   originalProductImg=img;originalProductFile=file;productImg=img;
+   status.textContent='Foto original cargada, sin modificaciones. Pulsa “Quitar fondo automáticamente” solo cuando quieras probar el recorte.';
+   document.getElementById('posX').value='50';document.getElementById('posY').value='50';document.getElementById('scale').value='100';
+  }else if(kind==='brand')brandImg=img;
+  else if(kind==='background')bgImg=img;
   render();
- }catch(err){
-  if(kind==='product')status.textContent='No se pudo quitar el fondo automáticamente. Prueba con una foto más clara o un PNG transparente. Detalle: '+(err?.message||err);
-  else alert(err.message);
-  input.value='';
- }
+ }catch(err){status.textContent='No se pudo abrir la imagen: '+(err?.message||err);input.value='';}
+}
+async function processProductCutout(){
+ const status=document.getElementById('uploadStatus');
+ if(!originalProductFile){status.textContent='Primero selecciona una foto del producto.';return;}
+ status.textContent='Preparando recorte…';
+ try{
+  const blob=await removeProductBackground(originalProductFile,status);
+  const img=await readFile(blob);
+  productImg=img;
+  status.textContent='Fondo eliminado. Revisa los bordes y la transparencia. Puedes volver a la foto original en cualquier momento.';
+  render();
+ }catch(err){productImg=originalProductImg;status.textContent='No se pudo quitar el fondo: '+(err?.message||err)+'. Se mantiene la foto original.';render();}
+}
+function useOriginalProduct(){
+ if(!originalProductImg){document.getElementById('uploadStatus').textContent='Primero selecciona una foto del producto.';return;}
+ productImg=originalProductImg;
+ document.getElementById('uploadStatus').textContent='Foto original restaurada, sin eliminación de fondo ni pérdida de partes del envase.';
+ render();
 }
 document.getElementById('productFile').addEventListener('change',()=>handleImageInput('productFile','product'));
+document.getElementById('bgFile').addEventListener('change',()=>handleImageInput('bgFile','background'));
 document.getElementById('bgFile').addEventListener('change',()=>handleImageInput('bgFile','background'));
 ['title','subtitle','price','badge','socialName','socialPhone','posX','posY','scale','badgeScale','badgeX','badgeY','season'].forEach(id=>{
  document.getElementById(id).addEventListener('input',()=>render());
@@ -302,9 +307,13 @@ function render(){
   const boxW=W*.88*size,boxH=sceneH*.90*size;
   const cx=W*Number(document.getElementById('posX').value)/100;
   const cy=sceneTop+sceneH*Number(document.getElementById('posY').value)/100;
-  // Soft, restrained lift so the cut-out product separates naturally from the background.
-  x.shadowColor='rgba(24,12,34,.28)';x.shadowBlur=26;x.shadowOffsetY=10;
+  // Producto sin filtros, sin reducción de opacidad y sin sombra sobre sus píxeles.
+  // La transparencia del PNG de recorte se conserva tal cual.
+  x.save();x.globalAlpha=1;x.globalCompositeOperation='source-over';
+  x.shadowColor='transparent';x.shadowBlur=0;x.shadowOffsetX=0;x.shadowOffsetY=0;
+  x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
   contain(x,productImg,cx-boxW/2,cy-boxH/2,boxW,boxH);
+  x.restore();
  }
  // Optional highlight badge: compact, readable and only shown when filled in.
  const badgeText=document.getElementById('badge').value.trim();
