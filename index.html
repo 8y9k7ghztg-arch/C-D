@@ -63,10 +63,10 @@ canvas{width:min(100%,540px);height:auto;border:1px solid #ddd;border-radius:5px
  <h2 style="margin-top:20px">3. Ajustes de la foto</h2>
  <div class="row">
   <div><label>Posición horizontal</label><input id="posX" type="range" min="10" max="90" value="50" style="width:100%"></div>
-  <div><label>Tamaño</label><input id="scale" type="range" min="70" max="180" value="130" style="width:100%"></div>
+  <div><label>Tamaño</label><input id="scale" type="range" min="60" max="125" value="100" style="width:100%"></div>
  </div>
  <div class="row">
-  <div><label>Altura de la foto</label><input id="posY" type="range" min="35" max="85" value="62" style="width:100%"></div>
+  <div><label>Altura de la foto</label><input id="posY" type="range" min="40" max="70" value="55" style="width:100%"></div>
   <div><label> </label><p class="hint">El encabezado mantiene siempre las proporciones del logo oficial.</p></div>
  </div>
  <div class="note" style="margin-top:16px">Consejo: usa una foto del producto con fondo blanco o transparente para que quede más limpio. El encabezado se mantiene como imagen y no se vuelve a dibujar.</div>
@@ -161,12 +161,12 @@ function render(){
  x.font='bold '+titleSize+'px Arial';x.fillText(title,W/2,H*.193,W*.91);
  if(subtitle){x.fillStyle='#ffe500';x.font='bold 57px Arial';x.fillText(subtitle,W/2,H*.252,W*.88)}
  // Central photographic scene, continuing behind the price strip.
- const sceneTop=H*.22,sceneBottom=H*.84,sceneH=sceneBottom-sceneTop;
+ const sceneTop=H*.285,sceneBottom=H*.805,sceneH=sceneBottom-sceneTop;
  if(bgImg){coverBlurred(x,bgImg,0,sceneTop,W,sceneH,17);x.fillStyle='rgba(20,12,28,.10)';x.fillRect(0,sceneTop,W,sceneH);}
  else {const g=x.createLinearGradient(0,sceneTop,0,sceneBottom);g.addColorStop(0,'#9aa58a');g.addColorStop(.55,'#c2c1a3');g.addColorStop(1,'#d6c5a6');x.fillStyle=g;x.fillRect(0,sceneTop,W,sceneH);}
  if(productImg){
   const size=Number(document.getElementById('scale').value)/100;
-  const boxW=W*.91*size,boxH=sceneH*.98*size;
+  const boxW=W*.84*size,boxH=sceneH*.84*size;
   const cx=W*Number(document.getElementById('posX').value)/100;
   const cy=sceneTop+sceneH*Number(document.getElementById('posY').value)/100;
   x.save();x.beginPath();x.rect(0,sceneTop,W,sceneH);x.clip();x.shadowColor='rgba(0,0,0,.25)';x.shadowBlur=24;x.shadowOffsetY=10;
