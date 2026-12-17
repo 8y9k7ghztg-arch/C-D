@@ -109,7 +109,7 @@ function readFile(file){
  });
 }
 async function init(){
- try{brandImg=await loadData(HEADER_DATA);}catch(e){brandImg=null;}
+ try{brandImg=await loadData('./IMG_2826.png');}catch(e){try{brandImg=await loadData(HEADER_DATA);}catch(_){brandImg=null;}}
  render();
 }
 function setPin(){alert('La versión de prueba no requiere clave.');}
@@ -190,19 +190,17 @@ function render(){
  const title=document.getElementById('title').value.trim(),subtitle=document.getElementById('subtitle').value.trim(),price=document.getElementById('price').value.trim(),socialName=document.getElementById('socialName').value.trim(),socialPhone=document.getElementById('socialPhone').value.trim();
  const Y=v=>H*v;
  x.fillStyle='#fff';x.fillRect(0,0,W,H);
- // Rebuilt clean header: white field with the official logo artwork, without the old framed template base.
+ // Header uses the newly uploaded original HD logo asset.
  const headerBottom=Y(.185);
+ x.fillStyle='#fff';x.fillRect(0,0,W,headerBottom);
  if(brandImg){
   x.save();
-  // Clean white header: erase any line baked into the old header image.
-  x.fillStyle='#fff';x.fillRect(0,0,W,Y(.185));
-  x.beginPath();x.rect(W*.015,Y(.006),W*.97,Y(.176));x.clip();
-  // Crop extra top/bottom margin from the logo asset and fit it proportionally.
-  const sx=brandImg.width*.115,sy=brandImg.height*.075,sw=brandImg.width*.875,sh=brandImg.height*.84;
-  const maxW=W*.975,maxH=Y(.168);
-  const scale=Math.min(maxW/sw,maxH/sh),dw=sw*scale,dh=sh*scale;
+  x.beginPath();x.rect(0,0,W,headerBottom);x.clip();
+  const padX=W*.025,padY=Y(.008),boxW=W*.95,boxH=Y(.169);
+  const scale=Math.min(boxW/brandImg.width,boxH/brandImg.height);
+  const dw=brandImg.width*scale,dh=brandImg.height*scale;
   x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
-  x.drawImage(brandImg,sx,sy,sw,sh,(W-dw)/2,Y(.012)+(maxH-dh)/2,dw,dh);
+  x.drawImage(brandImg,(W-dw)/2,(headerBottom-dh)/2,dw,dh);
   x.restore();
  }
  // Purple ribbon with rising diagonal, matching the reference.
