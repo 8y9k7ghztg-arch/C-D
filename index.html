@@ -176,31 +176,36 @@ function render(){
  const title=document.getElementById('title').value.trim(),subtitle=document.getElementById('subtitle').value.trim(),price=document.getElementById('price').value.trim();
  const Y=v=>H*v;
  x.fillStyle='#fff';x.fillRect(0,0,W,H);
- // Exact master canvas proportions from the supplied 430 x 699 reference.
- // Fine dark frame and white outer margin.
- x.fillStyle='#fff';x.fillRect(0,0,W,H);
- // Header: original C&D logo artwork, kept inside the white header.
+ // Rebuilt clean header: white field with the official logo artwork, without the old framed template base.
  const headerBottom=Y(.185);
- if(brandImg)contain(x,brandImg,W*.025,Y(.004),W*.95,Y(.18));
- // Purple title band with the reference's shallow rising diagonal.
+ if(brandImg){
+  x.save();x.beginPath();x.rect(W*.025,Y(.008),W*.95,Y(.174));x.clip();
+  // Crop the outer frame from the legacy header image while preserving the logo artwork.
+  const sx=brandImg.width*.035,sy=brandImg.height*.035,sw=brandImg.width*.93,sh=brandImg.height*.91;
+  const scale=Math.min(W*.94/sw,Y(.17)/sh),dw=sw*scale,dh=sh*scale;
+  x.drawImage(brandImg,sx,sy,sw,sh,(W-dw)/2,Y(.008)+(Y(.17)-dh)/2,dw,dh);
+  x.restore();
+ }
+ // Purple ribbon with rising diagonal, matching the reference.
  x.fillStyle='#351052';x.beginPath();
  x.moveTo(0,Y(.185));x.lineTo(W,Y(.132));x.lineTo(W,Y(.235));x.lineTo(0,Y(.292));x.closePath();x.fill();
- // Two fine white strokes on the right edge.
+ // White decorative strokes on the right.
  x.strokeStyle='#fff';x.lineCap='square';x.lineWidth=10;
  x.beginPath();x.moveTo(W*.59,Y(.267));x.lineTo(W,Y(.242));x.stroke();
  x.beginPath();x.moveTo(W*.60,Y(.282));x.lineTo(W,Y(.257));x.stroke();
- // Both title lines are white, bold and centered on the angled band.
+ // Product name and subtitle rotate with the ribbon instead of sitting horizontally.
+ x.save();x.translate(W/2,Y(.226));x.rotate(-0.052);
  x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
- const line1=title, line2=subtitle;
- const longest=Math.max(line1.length,line2.length);
- const fs=longest>25?62:longest>19?70:78;
+ const longest=Math.max(title.length,subtitle.length);
+ const fs=longest>25?61:longest>19?69:77;
  x.font='bold '+fs+'px Arial';
- if(line2){
-  x.fillText(line1,W*.5,Y(.205),W*.88);
-  x.fillText(line2,W*.5,Y(.257),W*.88);
- }else x.fillText(line1,W*.5,Y(.232),W*.9);
- // Product and blurred store photo occupy the full central photograph window.
- const sceneTop=Y(.255),sceneBottom=Y(.805),sceneH=sceneBottom-sceneTop;
+ if(subtitle){
+  x.fillText(title,0,-Y(.027),W*.9);
+  x.fillText(subtitle,0,Y(.026),W*.9);
+ }else x.fillText(title,0,0,W*.9);
+ x.restore();
+ // Photo window starts below the complete title ribbon so it never covers the lettering.
+ const sceneTop=Y(.295),sceneBottom=Y(.805),sceneH=sceneBottom-sceneTop;
  if(bgImg){coverBlurred(x,bgImg,0,sceneTop,W,sceneH,17);x.fillStyle='rgba(20,12,28,.08)';x.fillRect(0,sceneTop,W,sceneH);}
  else {const g=x.createLinearGradient(0,sceneTop,0,sceneBottom);g.addColorStop(0,'#63784d');g.addColorStop(.58,'#a9b58a');g.addColorStop(1,'#d4bd96');x.fillStyle=g;x.fillRect(0,sceneTop,W,sceneH);}
  if(productImg){
@@ -212,7 +217,7 @@ function render(){
   x.shadowColor='rgba(0,0,0,.24)';x.shadowBlur=20;x.shadowOffsetY=8;
   contain(x,productImg,cx-boxW/2,cy-boxH/2,boxW,boxH);x.restore();
  }
- // Red price sash, angled upward to the right, with yellow arrow accents.
+ // Red price band and yellow accents.
  const priceTopL=Y(.775),priceTopR=Y(.718),priceH=Y(.155);
  x.fillStyle='#ed1023';x.beginPath();x.moveTo(0,priceTopL);x.lineTo(W,priceTopR);x.lineTo(W,priceTopR+priceH);x.lineTo(0,priceTopL+priceH);x.closePath();x.fill();
  x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
@@ -220,21 +225,18 @@ function render(){
  x.font='bold '+priceSize+'px Arial';x.fillText(price,W*.5,Y(.795),W*.72);
  function arrow(cx,cy,sc,flip){x.save();x.translate(cx,cy);x.scale(flip?-sc:sc,sc);x.fillStyle='#ffe500';x.beginPath();x.moveTo(0,0);x.lineTo(68,-31);x.lineTo(53,7);x.lineTo(91,26);x.lineTo(7,19);x.closePath();x.fill();x.beginPath();x.moveTo(4,32);x.lineTo(61,48);x.lineTo(28,64);x.closePath();x.fill();x.restore();}
  arrow(W*.14,Y(.815),.78,false);arrow(W*.86,Y(.758),.78,true);
- // Purple footer with two white stripes, Facebook and WhatsApp details as in the master.
+ // Footer with contact details.
  const footerTop=Y(.872);
  x.fillStyle='#351052';x.fillRect(0,footerTop,W,H-footerTop);
  x.strokeStyle='#fff';x.lineWidth=11;x.beginPath();x.moveTo(W*.60,Y(.884));x.lineTo(W,Y(.855));x.stroke();
  x.beginPath();x.moveTo(W*.60,Y(.904));x.lineTo(W,Y(.875));x.stroke();
- // Facebook icon and business name.
  const row1=Y(.923),row2=Y(.968);
  x.fillStyle='#4267B2';x.beginPath();x.arc(W*.285,row1,24,0,Math.PI*2);x.fill();
  x.fillStyle='#fff';x.font='bold 34px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('f',W*.285,row1+2);
  x.font='italic bold 46px Arial';x.textAlign='left';x.fillText('Distribuidora C&D',W*.335,row1,W*.59);
- // WhatsApp icon drawn as a simple white handset in green circle.
  x.fillStyle='#25D366';x.beginPath();x.arc(W*.285,row2,24,0,Math.PI*2);x.fill();
  x.fillStyle='#fff';x.font='bold 30px Arial';x.textAlign='center';x.fillText('◔',W*.285,row2);
  x.font='italic bold 45px Arial';x.textAlign='left';x.fillText('+569 7553 9125',W*.335,row2,W*.59);
- // Thin dark border around the complete poster.
  x.strokeStyle='#191919';x.lineWidth=4;x.strokeRect(6,6,W-12,H-12);
 }
 function downloadPoster(){
