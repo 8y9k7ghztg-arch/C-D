@@ -55,6 +55,14 @@ canvas{width:min(100%,540px);height:auto;border:1px solid #ddd;border-radius:5px
   <div><label>Precio</label><input id="price" type="text" value="" placeholder="Precio"></div>
   <div><label>Texto destacado</label><input id="badge" type="text" value="" placeholder="Texto destacado (opcional)"></div>
  </div>
+ <div class="row">
+  <div><label>Tamaño del texto destacado</label><input id="badgeScale" type="range" min="60" max="200" value="100" style="width:100%"></div>
+  <div><label>Posición horizontal</label><input id="badgeX" type="range" min="5" max="95" value="78" style="width:100%"></div>
+ </div>
+ <div class="row">
+  <div><label>Altura del texto destacado</label><input id="badgeY" type="range" min="5" max="90" value="30" style="width:100%"></div>
+  <div><label> </label><p class="hint">Ajusta el tamaño y mueve el destacado por la zona de la foto.</p></div>
+ </div>
  <h2 style="margin-top:20px">2. Imágenes</h2>
  <p class="hint">Logo oficial de Distribuidora C&D incorporado y protegido: no se reemplaza ni se deforma.</p>
  <label>Foto del producto (se quitará el fondo automáticamente)</label><input id="productFile" type="file" accept="image/*,.jpg,.jpeg,.png,.webp">
@@ -179,7 +187,7 @@ async function handleImageInput(inputId,kind){
 }
 document.getElementById('productFile').addEventListener('change',()=>handleImageInput('productFile','product'));
 document.getElementById('bgFile').addEventListener('change',()=>handleImageInput('bgFile','background'));
-['title','subtitle','price','badge','socialName','socialPhone','posX','posY','scale','season'].forEach(id=>{
+['title','subtitle','price','badge','socialName','socialPhone','posX','posY','scale','badgeScale','badgeX','badgeY','season'].forEach(id=>{
  document.getElementById(id).addEventListener('input',()=>render());
 });
 function cover(ctx,img,x,y,w,h){let s=Math.max(w/img.width,h/img.height),sw=w/s,sh=h/s,sx=(img.width-sw)/2,sy=(img.height-sh)/2;ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h)}
@@ -302,13 +310,17 @@ function render(){
  const badgeText=document.getElementById('badge').value.trim();
  if(badgeText){
   x.save();
-  x.font='bold 30px Arial';
-  const bw=Math.min(x.measureText(badgeText).width+42,W*.42),bh=54,bx=W-bw-28,by=sceneTop+30;
+  const badgeScale=Number(document.getElementById('badgeScale').value)/100;
+  const badgeFont=30*badgeScale,padX=21*badgeScale,padY=12*badgeScale;
+  x.font='bold '+badgeFont+'px Arial';
+  const bw=Math.min(x.measureText(badgeText).width+padX*2,W*.62),bh=badgeFont+padY*2;
+  const bx=W*Number(document.getElementById('badgeX').value)/100-bw/2;
+  const by=sceneTop+sceneH*Number(document.getElementById('badgeY').value)/100-bh/2;
   x.shadowColor='rgba(0,0,0,.18)';x.shadowBlur=10;x.shadowOffsetY=3;
-  x.fillStyle='#ffe500';x.beginPath();x.roundRect(bx,by,bw,bh,15);x.fill();
-  x.shadowColor='transparent';x.strokeStyle='#fff';x.lineWidth=5;x.stroke();
+  x.fillStyle='#ffe500';x.beginPath();x.roundRect(bx,by,bw,bh,Math.max(8,15*badgeScale));x.fill();
+  x.shadowColor='transparent';x.strokeStyle='#fff';x.lineWidth=Math.max(2,5*badgeScale);x.stroke();
   x.fillStyle='#351052';x.textAlign='center';x.textBaseline='middle';
-  x.fillText(badgeText,bx+bw/2,by+bh/2,bw-24);
+  x.fillText(badgeText,bx+bw/2,by+bh/2,bw-padX);
   x.restore();
  }
  x.restore();
