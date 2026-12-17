@@ -156,19 +156,23 @@ async function removeProductBackground(file,status){
  return blob;
 }
 let openCvLoadPromise=null;
-async function loadOpenCV(){
+async function loadOpenCV(status){
  if(!openCvLoadPromise){
   openCvLoadPromise=new Promise((resolve,reject)=>{
    if(window.cv&&window.cv.Mat){resolve(window.cv);return;}
+   status.textContent='Preparando el motor de recorte inteligente…';
+   const started=Date.now();
+   const finish=()=>{if(window.cv&&window.cv.Mat)resolve(window.cv);};
+   const previous=window.Module||{};
+   window.Module={...previous,onRuntimeInitialized:function(){try{if(typeof previous.onRuntimeInitialized==='function')previous.onRuntimeInitialized();}catch(e){}finish();}};
    const script=document.createElement('script');
-   script.src='https://docs.opencv.org/4.x/opencv.js';
+   script.src='https://docs.opencv.org/4.10.0/opencv.js';
    script.async=true;
    script.onload=()=>{
-    const started=Date.now();
-    const wait=()=>{if(window.cv&&window.cv.Mat)resolve(window.cv);else if(Date.now()-started>45000)reject(new Error('OpenCV tardó demasiado en iniciar.'));else setTimeout(wait,100);};
+    const wait=()=>{if(window.cv&&window.cv.Mat)resolve(window.cv);else if(Date.now()-started>60000)reject(new Error('El motor OpenCV no terminó de iniciar. Recarga la página e inténtalo otra vez.'));else setTimeout(wait,150);};
     wait();
    };
-   script.onerror=()=>reject(new Error('No se pudo descargar OpenCV para el recorte.'));
+   script.onerror=()=>reject(new Error('No se pudo descargar el motor de recorte. Revisa la conexión e inténtalo otra vez.'));
    document.head.appendChild(script);
   });
  }
@@ -178,7 +182,7 @@ async function preservePackageDetails(cutoutBlob,sourceFile){
  const cvx=await loadOpenCV();
  const cut=await readFile(cutoutBlob),src=await readFile(sourceFile);
  const sw=src.naturalWidth||src.width,sh=src.naturalHeight||src.height;
- const maxSide=900,scale=Math.min(1,maxSide/Math.max(sw,sh));
+ const maxSide=720,scale=Math.min(1,maxSide/Math.max(sw,sh));
  const w=Math.max(2,Math.round(sw*scale)),h=Math.max(2,Math.round(sh*scale));
  const sourceCanvas=document.createElement('canvas');sourceCanvas.width=w;sourceCanvas.height=h;
  const sx=sourceCanvas.getContext('2d',{willReadFrequently:true});sx.drawImage(src,0,0,w,h);
@@ -196,7 +200,7 @@ async function preservePackageDetails(cutoutBlob,sourceFile){
  try{
   cvx.cvtColor(srcMat,rgb,cvx.COLOR_RGBA2RGB);
   const rect=new cvx.Rect(x0,y0,Math.max(1,x1-x0),Math.max(1,y1-y0));
-  cvx.grabCut(rgb,mask,rect,bgd,fgd,7,cvx.GC_INIT_WITH_RECT);
+  status.textContent='Analizando los bordes del envase…';\n  cvx.grabCut(rgb,mask,rect,bgd,fgd,5,cvx.GC_INIT_WITH_RECT);
   const fg=new Uint8Array(w*h);
   for(let p=0;p<fg.length;p++){const v=mask.data[p];fg[p]=(v===cvx.GC_FGD||v===cvx.GC_PR_FGD)?1:0;}
   // Fill enclosed holes inside the package so pink meat, clear film and printed details are not cut out.
@@ -241,7 +245,7 @@ async function processProductCutout(){
  status.textContent='Analizando la imagen y separando producto del fondo…';
  try{
   const blob=await removeProductBackground(originalProductFile,status);
-  const protectedBlob=await preservePackageDetails(blob,originalProductFile);
+  const protectedBlob=await preservePackageDetails(blob,originalProductFile,status);
   productImg=await readFile(protectedBlob);
   status.textContent='Fondo eliminado. Se protegieron detalles finos y transparencias del envase.';
   render();
