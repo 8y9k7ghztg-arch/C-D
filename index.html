@@ -278,7 +278,9 @@ function render(){
  const priceSize=price.length>10?105:price.length>7?126:146;
  x.font='600 '+priceSize+'px "Trebuchet MS", Arial, sans-serif';
  x.shadowColor='rgba(70,0,12,.22)';x.shadowBlur=5;x.shadowOffsetY=3;
+ x.letterSpacing='-1.5px';
  x.fillText(price,W*.5,Y(.802),W*.72);
+ x.letterSpacing='0px';
  x.shadowColor='transparent';x.shadowBlur=0;x.shadowOffsetY=0;
  function arrow(cx,cy,sc,flip){x.save();x.translate(cx,cy);x.scale(flip?-sc:sc,sc);x.fillStyle='#ffe500';x.beginPath();x.moveTo(0,0);x.lineTo(68,-31);x.lineTo(53,7);x.lineTo(91,26);x.lineTo(7,19);x.closePath();x.fill();x.beginPath();x.moveTo(4,32);x.lineTo(61,48);x.lineTo(28,64);x.closePath();x.fill();x.restore();}
  arrow(W*.14,Y(.825),.72,false);arrow(W*.86,Y(.768),.72,true);
