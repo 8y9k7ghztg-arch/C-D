@@ -155,74 +155,50 @@ async function removeProductBackground(file,status){
  if(!(blob instanceof Blob)||!blob.size)throw new Error('El recorte no devolvió una imagen.');
  return blob;
 }
-let openCvLoadPromise=null;
-async function loadOpenCV(status){
- if(!openCvLoadPromise){
-  openCvLoadPromise=new Promise((resolve,reject)=>{
-   if(window.cv&&window.cv.Mat){resolve(window.cv);return;}
-   status.textContent='Preparando el motor de recorte inteligente…';
-   const started=Date.now();
-   const finish=()=>{if(window.cv&&window.cv.Mat)resolve(window.cv);};
-   const previous=window.Module||{};
-   window.Module={...previous,onRuntimeInitialized:function(){try{if(typeof previous.onRuntimeInitialized==='function')previous.onRuntimeInitialized();}catch(e){}finish();}};
-   const script=document.createElement('script');
-   script.src='https://docs.opencv.org/4.10.0/opencv.js';
-   script.async=true;
-   script.onload=()=>{
-    const wait=()=>{if(window.cv&&window.cv.Mat)resolve(window.cv);else if(Date.now()-started>60000)reject(new Error('El motor OpenCV no terminó de iniciar. Recarga la página e inténtalo otra vez.'));else setTimeout(wait,150);};
-    wait();
-   };
-   script.onerror=()=>reject(new Error('No se pudo descargar el motor de recorte. Revisa la conexión e inténtalo otra vez.'));
-   document.head.appendChild(script);
-  });
- }
- return await openCvLoadPromise;
-}
-async function preservePackageDetails(cutoutBlob,sourceFile){
- const cvx=await loadOpenCV();
+async function preservePackageDetails(cutoutBlob,sourceFile,status){
+ status.textContent='Protegiendo la carne, las etiquetas y el plástico…';
  const cut=await readFile(cutoutBlob),src=await readFile(sourceFile);
  const sw=src.naturalWidth||src.width,sh=src.naturalHeight||src.height;
- const maxSide=720,scale=Math.min(1,maxSide/Math.max(sw,sh));
- const w=Math.max(2,Math.round(sw*scale)),h=Math.max(2,Math.round(sh*scale));
- const sourceCanvas=document.createElement('canvas');sourceCanvas.width=w;sourceCanvas.height=h;
- const sx=sourceCanvas.getContext('2d',{willReadFrequently:true});sx.drawImage(src,0,0,w,h);
- const maskCanvas=document.createElement('canvas');maskCanvas.width=w;maskCanvas.height=h;
- const mx=maskCanvas.getContext('2d',{willReadFrequently:true});mx.drawImage(cut,0,0,w,h);
- const maskPixels=mx.getImageData(0,0,w,h).data;
+ const scale=Math.min(1,720/Math.max(sw,sh)),w=Math.max(2,Math.round(sw*scale)),h=Math.max(2,Math.round(sh*scale)),n=w*h;
+ const mc=document.createElement('canvas');mc.width=w;mc.height=h;
+ const mx=mc.getContext('2d',{willReadFrequently:true});mx.drawImage(cut,0,0,w,h);
+ const raw=mx.getImageData(0,0,w,h).data,base=new Uint8Array(n);
  let minX=w,minY=h,maxX=-1,maxY=-1;
- for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(maskPixels[(y*w+x)*4+3]>24){minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=y*w+x;if(raw[p*4+3]>24){base[p]=1;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}}
  if(maxX<0)throw new Error('El recortador no detectó el producto.');
- const pad=Math.max(8,Math.round(Math.min(w,h)*.025));
- const x0=Math.max(1,minX-pad),y0=Math.max(1,minY-pad),x1=Math.min(w-2,maxX+pad),y1=Math.min(h-2,maxY+pad);
- const imageData=sx.getImageData(0,0,w,h);
- const srcMat=cvx.matFromImageData(imageData),rgb=new cvx.Mat(),mask=new cvx.Mat(h,w,cvx.CV_8UC1,new cvx.Scalar(0));
- const bgd=new cvx.Mat(),fgd=new cvx.Mat();
- try{
-  cvx.cvtColor(srcMat,rgb,cvx.COLOR_RGBA2RGB);
-  const rect=new cvx.Rect(x0,y0,Math.max(1,x1-x0),Math.max(1,y1-y0));
-  status.textContent='Analizando los bordes del envase…';\n  cvx.grabCut(rgb,mask,rect,bgd,fgd,5,cvx.GC_INIT_WITH_RECT);
-  const fg=new Uint8Array(w*h);
-  for(let p=0;p<fg.length;p++){const v=mask.data[p];fg[p]=(v===cvx.GC_FGD||v===cvx.GC_PR_FGD)?1:0;}
-  // Fill enclosed holes inside the package so pink meat, clear film and printed details are not cut out.
-  const outside=new Uint8Array(w*h),queue=new Uint32Array(w*h);let head=0,tail=0;
-  const push=p=>{if(!outside[p]&&!fg[p]){outside[p]=1;queue[tail++]=p;}};
-  for(let x=x0;x<=x1;x++){push(y0*w+x);push(y1*w+x);}
-  for(let y=y0;y<=y1;y++){push(y*w+x0);push(y*w+x1);}
-  while(head<tail){const p=queue[head++],x=p%w,y=(p-x)/w;if(x>x0)push(p-1);if(x<x1)push(p+1);if(y>y0)push(p-w);if(y<y1)push(p+w);}
-  const alphaCanvas=document.createElement('canvas');alphaCanvas.width=w;alphaCanvas.height=h;
-  const ac=alphaCanvas.getContext('2d');const out=ac.createImageData(w,h);
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=y*w+x,inside=x>=x0&&x<=x1&&y>=y0&&y<=y1;const a=inside&&(fg[p]||!outside[p])?255:0;const i=p*4;out.data[i]=out.data[i+1]=out.data[i+2]=255;out.data[i+3]=a;}
-  ac.putImageData(out,0,0);
-  // Feather the binary edge slightly, then apply it to the full-resolution original RGB pixels.
-  const fullMask=document.createElement('canvas');fullMask.width=sw;fullMask.height=sh;
-  const fm=fullMask.getContext('2d');fm.imageSmoothingEnabled=true;fm.drawImage(alphaCanvas,0,0,sw,sh);
-  const finalCanvas=document.createElement('canvas');finalCanvas.width=sw;finalCanvas.height=sh;
-  const fc=finalCanvas.getContext('2d',{willReadFrequently:true});fc.drawImage(src,0,0,sw,sh);
-  const original=fc.getImageData(0,0,sw,sh),alpha=fm.getImageData(0,0,sw,sh).data;
-  for(let p=0;p<sw*sh;p++)original.data[p*4+3]=alpha[p*4];
-  fc.putImageData(original,0,0);
-  return await new Promise((resolve,reject)=>finalCanvas.toBlob(blob=>blob?resolve(blob):reject(new Error('No se pudo exportar el recorte final.')),'image/png'));
- }finally{srcMat.delete();rgb.delete();mask.delete();bgd.delete();fgd.delete();}
+ const radius=Math.max(3,Math.min(7,Math.round(Math.min(w,h)*.008)));
+ const integral=(bits)=>{
+  const stride=w+1,ii=new Uint32Array((w+1)*(h+1));
+  for(let y=1;y<=h;y++){let row=0;for(let x=1;x<=w;x++){row+=bits[(y-1)*w+x-1];ii[y*stride+x]=ii[(y-1)*stride+x]+row;}}
+  return ii;
+ };
+ const rectSum=(ii,x0,y0,x1,y1)=>ii[y1*(w+1)+x1]-ii[y0*(w+1)+x1]-ii[y1*(w+1)+x0]+ii[y0*(w+1)+x0];
+ // Fast morphological close with summed-area tables; fills small gaps inside transparent film and meat.
+ const ii1=integral(base),dil=new Uint8Array(n);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const x0=Math.max(0,x-radius),y0=Math.max(0,y-radius),x1=Math.min(w,x+radius+1),y1=Math.min(h,y+radius+1);dil[y*w+x]=rectSum(ii1,x0,y0,x1,y1)>0?1:0;}
+ const ii2=integral(dil),closed=new Uint8Array(n);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const x0=Math.max(0,x-radius),y0=Math.max(0,y-radius),x1=Math.min(w,x+radius+1),y1=Math.min(h,y+radius+1),area=(x1-x0)*(y1-y0);closed[y*w+x]=rectSum(ii2,x0,y0,x1,y1)===area?1:0;}
+ // Flood-fill background from image edges. Enclosed holes are retained as part of the product.
+ const outside=new Uint8Array(n),queue=new Uint32Array(n);let head=0,tail=0;
+ const push=p=>{if(!outside[p]&&!closed[p]){outside[p]=1;queue[tail++]=p;}};
+ for(let x=0;x<w;x++){push(x);push((h-1)*w+x);}
+ for(let y=0;y<h;y++){push(y*w);push(y*w+w-1);}
+ while(head<tail){const p=queue[head++],x=p%w,y=(p-x)/w;if(x>0)push(p-1);if(x<w-1)push(p+1);if(y>0)push(p-w);if(y<h-1)push(p+w);}
+ status.textContent='Aplicando el recorte y conservando los colores originales…';
+ const alphaCanvas=document.createElement('canvas');alphaCanvas.width=w;alphaCanvas.height=h;
+ const ac=alphaCanvas.getContext('2d');const out=ac.createImageData(w,h);
+ const pad=Math.max(2,Math.round(Math.min(w,h)*.006));
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=y*w+x,inside=x>=minX-pad&&x<=maxX+pad&&y>=minY-pad&&y<=maxY+pad;const keep=inside&&(closed[p]||!outside[p]);const i=p*4;out.data[i]=out.data[i+1]=out.data[i+2]=255;out.data[i+3]=keep?255:0;}
+ ac.putImageData(out,0,0);
+ const finalCanvas=document.createElement('canvas');finalCanvas.width=sw;finalCanvas.height=sh;
+ const fc=finalCanvas.getContext('2d',{willReadFrequently:true});fc.drawImage(src,0,0,sw,sh);
+ const original=fc.getImageData(0,0,sw,sh);
+ const fullMask=document.createElement('canvas');fullMask.width=sw;fullMask.height=sh;
+ const fm=fullMask.getContext('2d');fm.imageSmoothingEnabled=true;fm.drawImage(alphaCanvas,0,0,sw,sh);
+ const alpha=fm.getImageData(0,0,sw,sh).data;
+ for(let p=0;p<sw*sh;p++)original.data[p*4+3]=alpha[p*4];
+ fc.putImageData(original,0,0);
+ return await new Promise((resolve,reject)=>finalCanvas.toBlob(blob=>blob?resolve(blob):reject(new Error('No se pudo exportar el recorte final.')),'image/png'));
 }
 async function handleImageInput(inputId,kind){
  const input=document.getElementById(inputId),status=document.getElementById('uploadStatus');
