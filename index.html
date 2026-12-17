@@ -289,17 +289,20 @@ function render(){
  x.strokeStyle='#fff';x.lineWidth=11;
  x.beginPath();x.moveTo(W*.68,Y(.875));x.lineTo(W,Y(.855));x.stroke();
  x.beginPath();x.moveTo(W*.68,Y(.895));x.lineTo(W,Y(.875));x.stroke();
- const rowAddress=Y(.91),row1=Y(.945),row2=Y(.98),iconX=W*.285,textX=W*.335;
- // Official, flat SVG brand marks: crisp vector edges, no hand-drawn/cartoon treatment.
- const iconSize=56;
- if(locationLogo)x.drawImage(locationLogo,iconX-iconSize/2,rowAddress-iconSize/2,iconSize,iconSize);
- const contactFont='bold 40px Arial';
+ const rowSocial=Y(.925),rowAddress=Y(.972);
+ const iconSize=48;
+ const leftIconX=W*.13,leftTextX=W*.185,rightIconX=W*.57,rightTextX=W*.625;
+ const contactFont='bold 34px Arial';
+ // First row: Facebook on the left, WhatsApp on the right.
+ if(facebookLogo)x.drawImage(facebookLogo,leftIconX-iconSize/2,rowSocial-iconSize/2,iconSize,iconSize);
+ if(socialName){x.fillStyle='#fff';x.font=contactFont;x.textAlign='left';x.textBaseline='middle';x.fillText(socialName,leftTextX,rowSocial,W*.36);}
+ if(whatsappLogo)x.drawImage(whatsappLogo,rightIconX-iconSize/2,rowSocial-iconSize/2,iconSize,iconSize);
+ if(socialPhone){x.fillStyle='#fff';x.font=contactFont;x.textAlign='left';x.textBaseline='middle';x.fillText(socialPhone,rightTextX,rowSocial,W*.34);}
+ // Second row: centered location and address.
+ const locIconX=W*.285,locTextX=W*.335;
+ if(locationLogo)x.drawImage(locationLogo,locIconX-iconSize/2,rowAddress-iconSize/2,iconSize,iconSize);
  x.fillStyle='#fff';x.font=contactFont;x.textAlign='left';x.textBaseline='middle';
- x.fillText('Walker Martínez #241, Peumo',textX,rowAddress,W*.62);
- if(facebookLogo)x.drawImage(facebookLogo,iconX-iconSize/2,row1-iconSize/2,iconSize,iconSize);
- if(socialName){x.fillStyle='#fff';x.font=contactFont;x.textAlign='left';x.textBaseline='middle';x.fillText(socialName,textX,row1,W*.62);}
- if(whatsappLogo)x.drawImage(whatsappLogo,iconX-iconSize/2,row2-iconSize/2,iconSize,iconSize);
- if(socialPhone){x.fillStyle='#fff';x.font=contactFont;x.textAlign='left';x.textBaseline='middle';x.fillText(socialPhone,textX,row2,W*.62);}
+ x.fillText('Walker Martínez #241, Peumo',locTextX,rowAddress,W*.62);
  // Sin línea superior ni marco exterior: la plantilla original no los lleva.
 }
 function downloadPoster(){
