@@ -276,7 +276,7 @@ function render(){
  // Price stays centered in the red band, not touching either diagonal.
  x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
  const priceSize=price.length>10?105:price.length>7?126:146;
- x.font='600 '+priceSize+'px "Trebuchet MS", Arial, sans-serif';
+ x.font='bold '+priceSize+'px Arial, sans-serif';
  x.shadowColor='rgba(70,0,12,.22)';x.shadowBlur=5;x.shadowOffsetY=3;
  x.letterSpacing='-2.5px';
  x.fillText(price,W*.5,Y(.802),W*.72);
