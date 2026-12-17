@@ -59,7 +59,7 @@ canvas{width:min(100%,540px);height:auto;border:1px solid #ddd;border-radius:5px
  <p class="hint">Logo oficial de Distribuidora C&D incorporado y protegido: no se reemplaza ni se deforma.</p>
  <label>Foto del producto</label><input id="productFile" type="file" accept="image/*,.jpg,.jpeg,.png,.webp">
  <p id="uploadStatus" class="hint" role="status" aria-live="polite">Todavía no has cargado una foto.</p>
- <label>Fondo de la zona del producto (opcional)</label><input id="bgFile" type="file" accept="image/*">
+ <label>Foto de fondo de tu local (opcional)</label><input id="bgFile" type="file" accept="image/*"><p class="hint">Sube una foto de tu negocio. Se aplicará difuminado automáticamente para que el producto destaque.</p>
  <h2 style="margin-top:20px">3. Ajustes de la foto</h2>
  <div class="row">
   <div><label>Posición horizontal</label><input id="posX" type="range" min="10" max="90" value="50" style="width:100%"></div>
@@ -135,6 +135,12 @@ document.getElementById('bgFile').addEventListener('change',()=>handleImageInput
 });
 function cover(ctx,img,x,y,w,h){let s=Math.max(w/img.width,h/img.height),sw=w/s,sh=h/s,sx=(img.width-sw)/2,sy=(img.height-sh)/2;ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h)}
 function contain(ctx,img,x,y,w,h){let s=Math.min(w/img.width,h/img.height),dw=img.width*s,dh=img.height*s;ctx.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
+function coverBlurred(ctx,img,x,y,w,h,blur){
+ const pad=Math.ceil(blur*2),tmp=document.createElement('canvas');
+ tmp.width=Math.ceil(w+pad*2);tmp.height=Math.ceil(h+pad*2);
+ const t=tmp.getContext('2d');cover(t,img,0,0,tmp.width,tmp.height);
+ ctx.save();ctx.filter='blur('+blur+'px)';ctx.drawImage(tmp,x-pad,y-pad);ctx.restore();
+}
 function render(){
  const c=document.getElementById('poster'),x=c.getContext('2d'),W=c.width,H=c.height;
  const title=document.getElementById('title').value.trim(),subtitle=document.getElementById('subtitle').value.trim(),price=document.getElementById('price').value.trim();
@@ -156,7 +162,7 @@ function render(){
  else if(/detergente|cloro|lavaloza|limpieza|jab[oó]n/.test(key))palette=['#83bdc3','#d9e9e7','#b8d5d9'];
  else if(/pan|galleta|queque|repost|coco|chocolate|dulce/.test(key))palette=['#98704f','#d6b38a','#ead9bd'];
  const sceneY=titleBottom+12,priceY=H*.755,sceneH=priceY-sceneY;
- if(bgImg)cover(x,bgImg,0,sceneY,W,sceneH);else{
+ if(bgImg){coverBlurred(x,bgImg,0,sceneY,W,sceneH,22);x.fillStyle='rgba(20,12,28,.16)';x.fillRect(0,sceneY,W,sceneH);}else{
   const g=x.createLinearGradient(0,sceneY,0,priceY);g.addColorStop(0,palette[0]);g.addColorStop(.58,palette[1]);g.addColorStop(1,palette[2]);x.fillStyle=g;x.fillRect(0,sceneY,W,sceneH);
   const glow=x.createRadialGradient(W*.5,sceneY+sceneH*.36,20,W*.5,sceneY+sceneH*.36,W*.7);glow.addColorStop(0,'rgba(255,255,255,.30)');glow.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=glow;x.fillRect(0,sceneY,W,sceneH);x.fillStyle='rgba(50,35,20,.12)';x.fillRect(0,priceY-80,W,80);
  }
