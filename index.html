@@ -196,8 +196,9 @@ function render(){
  if(brandImg){
   x.save();
   x.beginPath();x.rect(0,0,W,headerBottom);x.clip();
-  const padX=W*.025,padY=Y(.008),boxW=W*.95,boxH=Y(.169);
-  const scale=Math.min(boxW/brandImg.width,boxH/brandImg.height);
+  const boxW=W*.99,boxH=Y(.181);
+  const fitScale=Math.min(boxW/brandImg.width,boxH/brandImg.height);
+  const scale=fitScale*1.12;
   const dw=brandImg.width*scale,dh=brandImg.height*scale;
   x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
   x.drawImage(brandImg,(W-dw)/2,(headerBottom-dh)/2,dw,dh);
