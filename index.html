@@ -78,7 +78,7 @@ canvas{width:min(100%,540px);height:auto;border:1px solid #ddd;border-radius:5px
 </section>
 <section class="preview">
  <h2>Vista previa del afiche</h2>
- <canvas id="poster" width="1080" height="1720"></canvas>
+ <canvas id="poster" width="1080" height="1808"></canvas>
  <p class="hint">Formato vertical para redes sociales. La vista previa se actualiza al cambiar los textos y controles. Para conservar exactamente tu logo, usa el encabezado original como imagen.</p>
 </section>
 </main>
@@ -145,38 +145,47 @@ function render(){
  const c=document.getElementById('poster'),x=c.getContext('2d'),W=c.width,H=c.height;
  const title=document.getElementById('title').value.trim(),subtitle=document.getElementById('subtitle').value.trim(),price=document.getElementById('price').value.trim();
  x.fillStyle='#fff';x.fillRect(0,0,W,H);
- const headerH=H*.105;
- if(brandImg)contain(x,brandImg,20,8,W-40,headerH-12);else{x.fillStyle='#351052';x.fillRect(0,0,W,headerH)}
- const titleTop=headerH-5,titleBottom=H*.235;
- x.fillStyle='#351052';x.beginPath();x.moveTo(0,titleTop+34);x.lineTo(W,titleTop);x.lineTo(W,titleBottom-28);x.lineTo(0,titleBottom+10);x.closePath();x.fill();
- x.strokeStyle='#fff';x.lineWidth=9;x.beginPath();x.moveTo(W*.58,titleBottom+7);x.lineTo(W,titleBottom-18);x.stroke();
+ // Header area: preserve the official logo artwork and proportions.
+ const headerBottom=H*.178;
+ if(brandImg)contain(x,brandImg,12,4,W-24,headerBottom-8);
+ // Master title ribbon: angled purple band and twin white strokes.
+ const ribbonTop=H*.125,ribbonBottom=H*.285;
+ x.fillStyle='#351052';x.beginPath();x.moveTo(0,ribbonTop+H*.035);x.lineTo(W,ribbonTop);x.lineTo(W,ribbonBottom-H*.018);x.lineTo(0,ribbonBottom+H*.012);x.closePath();x.fill();
+ x.strokeStyle='#fff';x.lineWidth=12;x.beginPath();x.moveTo(W*.58,ribbonBottom+H*.005);x.lineTo(W,ribbonBottom-H*.035);x.stroke();
+ x.beginPath();x.moveTo(W*.59,ribbonBottom+H*.025);x.lineTo(W,ribbonBottom-H*.015);x.stroke();
  x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
- const titleSize=title.length>22?65:title.length>15?76:88;
- x.font='bold '+titleSize+'px Arial';x.fillText(title,W/2,(titleTop+titleBottom)/2-4,W*.92);
- if(subtitle){x.font='bold 43px Arial';x.fillStyle='#ffe500';x.fillText(subtitle,W/2,titleBottom-8,W*.9)}
- const key=(title+' '+subtitle).toLowerCase();
- let palette=['#5c7042','#b4b78b','#e8d5b3'];
- if(/carb[oó]n|parrilla|asado|carne|pollo|longaniza|chorizo/.test(key))palette=['#344331','#8b7854','#d1a879'];
- else if(/helado|hielo|fruna|yogur|leche|bebida|jugo|agua|energ[eé]tica/.test(key))palette=['#9cc9df','#e6f2f4','#f7dfc1'];
- else if(/arroz|az[uú]car|harina|aceite|fideo|tallar[ií]n|conserva|at[uú]n/.test(key))palette=['#b4a078','#eadfc6','#9e835f'];
- else if(/detergente|cloro|lavaloza|limpieza|jab[oó]n/.test(key))palette=['#83bdc3','#d9e9e7','#b8d5d9'];
- else if(/pan|galleta|queque|repost|coco|chocolate|dulce/.test(key))palette=['#98704f','#d6b38a','#ead9bd'];
- const sceneY=titleBottom+12,priceY=H*.755,sceneH=priceY-sceneY;
- if(bgImg){coverBlurred(x,bgImg,0,sceneY,W,sceneH,22);x.fillStyle='rgba(20,12,28,.16)';x.fillRect(0,sceneY,W,sceneH);}else{
-  const g=x.createLinearGradient(0,sceneY,0,priceY);g.addColorStop(0,palette[0]);g.addColorStop(.58,palette[1]);g.addColorStop(1,palette[2]);x.fillStyle=g;x.fillRect(0,sceneY,W,sceneH);
-  const glow=x.createRadialGradient(W*.5,sceneY+sceneH*.36,20,W*.5,sceneY+sceneH*.36,W*.7);glow.addColorStop(0,'rgba(255,255,255,.30)');glow.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=glow;x.fillRect(0,sceneY,W,sceneH);x.fillStyle='rgba(50,35,20,.12)';x.fillRect(0,priceY-80,W,80);
- }
+ const titleSize=title.length>23?84:title.length>16?100:116;
+ x.font='bold '+titleSize+'px Arial';x.fillText(title,W/2,H*.205,W*.9);
+ if(subtitle){x.fillStyle='#ffe500';x.font='bold 58px Arial';x.fillText(subtitle,W/2,H*.258,W*.88)}
+ // Product scene: background image fills the complete central panel.
+ const sceneTop=H*.245,sceneBottom=H*.835,sceneH=sceneBottom-sceneTop;
+ if(bgImg){coverBlurred(x,bgImg,0,sceneTop,W,sceneH,16);x.fillStyle='rgba(20,12,28,.12)';x.fillRect(0,sceneTop,W,sceneH);}
+ else {const g=x.createLinearGradient(0,sceneTop,0,sceneBottom);g.addColorStop(0,'#9aa58a');g.addColorStop(.55,'#c2c1a3');g.addColorStop(1,'#d6c5a6');x.fillStyle=g;x.fillRect(0,sceneTop,W,sceneH);}
  if(productImg){
-  const size=Number(document.getElementById('scale').value)/100,boxW=W*.82*size,boxH=sceneH*.92*size,cx=W*Number(document.getElementById('posX').value)/100,cy=sceneY+sceneH*Number(document.getElementById('posY').value)/100;
-  x.save();x.shadowColor='rgba(0,0,0,.28)';x.shadowBlur=28;x.shadowOffsetY=12;contain(x,productImg,cx-boxW/2,cy-boxH/2,boxW,boxH);x.restore();
+  const size=Number(document.getElementById('scale').value)/100;
+  const boxW=W*.88*size,boxH=sceneH*.96*size;
+  const cx=W*Number(document.getElementById('posX').value)/100;
+  const cy=sceneTop+sceneH*Number(document.getElementById('posY').value)/100;
+  x.save();x.beginPath();x.rect(0,sceneTop,W,sceneH);x.clip();x.shadowColor='rgba(0,0,0,.28)';x.shadowBlur=26;x.shadowOffsetY=12;
+  contain(x,productImg,cx-boxW/2,cy-boxH/2,boxW,boxH);x.restore();
  }
- x.save();x.translate(W/2,priceY+72);x.rotate(-.065);x.fillStyle='#ed1023';x.fillRect(-W*.62,-82,W*1.24,164);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
- const priceSize=price.length>10?105:price.length>7?125:150;x.font='bold '+priceSize+'px Arial';x.fillText(price,0,0,W*1.08);x.restore();
- const footerY=priceY+158;x.fillStyle='#351052';x.fillRect(0,footerY,W,H-footerY);
- x.strokeStyle='#fff';x.lineWidth=8;x.beginPath();x.moveTo(W*.58,footerY+20);x.lineTo(W,footerY-2);x.stroke();
- x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.font='italic bold 43px Arial';x.fillText('Walker Martínez #241, Peumo',W/2,footerY+78,W*.94);
- x.lineWidth=6;x.beginPath();x.moveTo(W*.6,footerY+124);x.lineTo(W,footerY+104);x.stroke();
- x.fillStyle='#fff';x.font='bold 30px Arial';x.fillText('OFERTA VÁLIDA HASTA AGOTAR STOCK',W/2,footerY+158,W*.96);
+ // Red diagonal price banner with yellow accents, matching the master.
+ const priceCenter=H*.835;
+ x.save();x.translate(W/2,priceCenter);x.rotate(-.105);
+ x.fillStyle='#ed1023';x.fillRect(-W*.65,-H*.062,W*1.3,H*.124);
+ x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
+ const priceSize=price.length>10?116:price.length>7?138:164;
+ x.font='bold '+priceSize+'px Arial';x.fillText(price,0,0,W*1.04);x.restore();
+ function arrow(cx,cy,scale,flip){x.save();x.translate(cx,cy);x.scale(flip? -scale:scale,scale);x.fillStyle='#ffe500';x.beginPath();x.moveTo(0,0);x.lineTo(74,-34);x.lineTo(55,8);x.lineTo(95,30);x.lineTo(8,20);x.closePath();x.fill();x.beginPath();x.moveTo(4,34);x.lineTo(66,52);x.lineTo(30,70);x.closePath();x.fill();x.restore();}
+ arrow(W*.12,priceCenter+8,.82,false);arrow(W*.88,priceCenter-18,.82,true);
+ // Purple footer with the white diagonal double stripe and approved copy.
+ const footerY=H*.835;
+ x.fillStyle='#351052';x.fillRect(0,footerY,W,H-footerY);
+ x.strokeStyle='#fff';x.lineWidth=11;x.beginPath();x.moveTo(W*.60,footerY+H*.025);x.lineTo(W,footerY-H*.002);x.stroke();
+ x.beginPath();x.moveTo(W*.60,footerY+H*.045);x.lineTo(W,footerY+H*.018);x.stroke();
+ x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';
+ x.font='italic bold 48px Arial';x.fillText('Walker Martínez #241, Peumo',W/2,footerY+H*.082,W*.94);
+ x.font='bold 34px Arial';x.fillText('OFERTA VÁLIDA HASTA AGOTAR STOCK',W/2,footerY+H*.15,W*.96);
 }
 function downloadPoster(){
  try{
