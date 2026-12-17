@@ -159,18 +159,20 @@ async function preservePackageDetails(cutoutBlob,sourceFile){
  const cut=await readFile(cutoutBlob),src=await readFile(sourceFile);
  const w=src.naturalWidth||src.width,h=src.naturalHeight||src.height;
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
- const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(cut,0,0,w,h);
- const frame=ctx.getImageData(0,0,w,h),data=frame.data;
- let minX=w,minY=h,maxX=-1,maxY=-1;
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=data[(y*w+x)*4+3]/255;if(a>0.10){minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}}
- if(maxX<0)throw new Error('No se pudo detectar el producto en la foto.');
- const px=Math.round(w*.025),py=Math.round(h*.025);
- minX=Math.max(0,minX-px);maxX=Math.min(w-1,maxX+px);minY=Math.max(0,minY-py);maxY=Math.min(h-1,maxY+py);
- // Mantiene una opacidad mínima dentro del contorno detectado para no borrar plástico fino, reflejos ni sellos.
- const floor=61;
- for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){const i=(y*w+x)*4+3;if(data[i]<floor)data[i]=floor;}
- ctx.putImageData(frame,0,0);
- return await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('No se pudo crear el PNG final.')),'image/png'));
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ // Mantener los colores RGB originales; usar exclusivamente el canal alfa del recorte como máscara.
+ ctx.drawImage(src,0,0,w,h);
+ const original=ctx.getImageData(0,0,w,h);
+ const maskCanvas=document.createElement('canvas');maskCanvas.width=w;maskCanvas.height=h;
+ const maskCtx=maskCanvas.getContext('2d',{willReadFrequently:true});
+ maskCtx.drawImage(cut,0,0,w,h);
+ const mask=maskCtx.getImageData(0,0,w,h).data;
+ const pixels=original.data;
+ for(let i=0;i<pixels.length;i+=4){
+  pixels[i+3]=mask[i+3];
+ }
+ ctx.putImageData(original,0,0);
+ return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('No se pudo generar el PNG conservando los colores originales.')),'image/png'));
 }
 async function handleImageInput(inputId,kind){
  const input=document.getElementById(inputId),status=document.getElementById('uploadStatus');
