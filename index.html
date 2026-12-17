@@ -66,8 +66,7 @@ canvas{width:min(100%,540px);height:auto;border:1px solid #ddd;border-radius:5px
  <h2 style="margin-top:20px">2. Imágenes</h2>
  <p class="hint">Logo oficial de Distribuidora C&D incorporado y protegido: no se reemplaza ni se deforma.</p>
  <label>Foto del producto (recorte automático inteligente)</label><input id="productFile" type="file" accept="image/*,.jpg,.jpeg,.png,.webp">
- <div class="row" style="margin-top:10px"><div><button type="button" class="primary" style="width:100%" onclick="processProductCutout()">Volver a procesar fondo</button></div><div><button type="button" class="light" style="width:100%" onclick="useOriginalProduct()">Restaurar original</button></div></div>
- <p id="uploadStatus" class="hint" role="status" aria-live="polite">La app analiza la foto y separa el producto del fondo automáticamente. El original se conserva para poder comparar y restaurar.</p>
+ <p id="uploadStatus" class="hint" role="status" aria-live="polite">Al subir la foto, el fondo se elimina automáticamente.</p>
  <label>Foto de fondo de tu local (opcional)</label><input id="bgFile" type="file" accept="image/*"><p class="hint">Sube una foto de tu negocio. Se aplicará difuminado automáticamente para que el producto destaque.</p>
  <h2 style="margin-top:20px">Temporada del diseño</h2>
  <label for="season">Estilo del afiche</label>
@@ -139,7 +138,6 @@ function setPin(){alert('La versión de prueba no requiere clave.');}
 function unlock(){alert('La versión de prueba no requiere clave.');}
 function lock(){alert('La versión de prueba no requiere clave.');}
 let removeBackgroundModule=null;
-let originalProductImg=null;
 let originalProductFile=null;
 let bg0ModulePromise=null;
 async function removeProductBackground(file,status){
@@ -163,14 +161,14 @@ async function handleImageInput(inputId,kind){
  try{
   const img=await readFile(file);
   if(kind==='product'){
-   originalProductImg=img;originalProductFile=file;productImg=img;
+   originalProductFile=file;productImg=img;
    document.getElementById('posX').value='50';document.getElementById('posY').value='50';document.getElementById('scale').value='100';
    render();
    await processProductCutout();
   }else if(kind==='brand')brandImg=img;
   else if(kind==='background')bgImg=img;
   render();
- }catch(err){status.textContent='No se pudo procesar la imagen: '+(err?.message||err);productImg=originalProductImg;render();}
+ }catch(err){status.textContent='No se pudo procesar la imagen: '+(err?.message||err);render();}
 }
 async function processProductCutout(){
  const status=document.getElementById('uploadStatus');
@@ -182,13 +180,7 @@ async function processProductCutout(){
   productImg=await readFile(blob);
   status.textContent='Fondo eliminado con BiRefNet. El PNG conserva la máscara y transparencias generadas por el modelo.';
   render();
- }catch(err){productImg=originalProductImg;status.textContent='No se pudo quitar el fondo: '+(err?.message||err)+'. Se mantiene la foto original.';render();}
-}
-function useOriginalProduct(){
- if(!originalProductImg){document.getElementById('uploadStatus').textContent='Primero selecciona una foto del producto.';return;}
- productImg=originalProductImg;
- document.getElementById('uploadStatus').textContent='Foto original restaurada.';
- render();
+ }catch(err){status.textContent='No se pudo quitar el fondo: '+(err?.message||err);render();}
 }
 document.getElementById('bgFile').addEventListener('change',()=>handleImageInput('bgFile','background'));
 document.getElementById('bgFile').addEventListener('change',()=>handleImageInput('bgFile','background'));
